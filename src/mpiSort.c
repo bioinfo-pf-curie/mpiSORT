@@ -574,7 +574,6 @@ int main (int argc, char *argv[]){
 		reads[i]->next = NULL;
 		reads[i] = anchor[i];
 	}
-	free(anchor);
 
 	//We count how many reads we found
 	size_t nb_reads_total =0,nb_reads_global =0;
@@ -1736,7 +1735,7 @@ int main (int argc, char *argv[]){
 					}
 
 				}
-				while( reads[nbchr-s]->next != NULL){
+				while( reads[nbchr-s] != NULL){
 						Read *tmp_chr = reads[nbchr-s];
 						reads[nbchr-s] = reads[nbchr-s]->next;
 						free(tmp_chr);
@@ -1784,8 +1783,10 @@ int main (int argc, char *argv[]){
 	
 	for(i = 0; i < nbchr; i++){
 		free(chrNames[i]);
+		free(anchor[i]);
 	}
 
+	free(anchor);
 	free(reads); //ok
 	free(readNumberByChr); //ok
 

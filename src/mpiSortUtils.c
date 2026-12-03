@@ -102,7 +102,7 @@ void chtbl_destroy(CHTbl *htbl) {
 int chtbl_insert(CHTbl *htbl, const void *data, int index) {
 
     void *temp;
-    int bucket, retval;
+    int bucket;
     temp = (void *)data;
     Elmt    *element;
     bucket = htbl->h(data) % htbl->buckets;
@@ -120,7 +120,7 @@ int chtbl_insert(CHTbl *htbl, const void *data, int index) {
     }    
     htbl->size++;
 
-    return retval;
+    return 0;
 }
 
 int chtbl_lookup(const CHTbl *htbl, char *data) {

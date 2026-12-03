@@ -2160,10 +2160,6 @@ void writeSam_discordant_and_unmapped(
 	size_t *offset_in_data = malloc(local_readNum*sizeof(size_t));
 	assert(offset_in_data != 0);
 
-	uint8_t *char_buff_compressed = malloc(1024*sizeof(uint8_t));
-	assert(char_buff_compressed != 0);
-	char_buff_compressed[0] = 0;
-
 	uint8_t *compressed_header = malloc(1024*sizeof(uint8_t));
 	assert(compressed_header != 0);
 	compressed_header[0] = 0;
@@ -2482,10 +2478,6 @@ void writeSam_discordant_and_unmapped(
 			const bgzf_byte_t *input = (void *)tmp_buffer;
 			block_length = fp->uncompressed_block_size;
 			bytes_written = 0;
-			//char_buff_compressed =  realloc(char_buff_compressed, (strlen(char_buff_uncompressed)+1) * sizeof(uint8_t));
-			//assert(char_buff_compressed != 0);
-			//char_buff_compressed[strlen(char_buff_uncompressed)]=0;
-
 			while (bytes_written < length) {
 				int copy_length = bgzf_min(block_length - fp->block_offset, length - bytes_written);
 				bgzf_byte_t* buffer = fp->uncompressed_block;
@@ -4905,7 +4897,6 @@ void writeSam_any_dim(
 	}// end write format = bgzf
 
 }
-
 
 
 
