@@ -2657,7 +2657,6 @@ void writeSam_discordant_and_unmapped(
 		if (split_rank == master_job)
 			fprintf(stderr, "Rank %d :::::[WRITE] Time for chromosome %s writing %f seconds\n", split_rank, chrName, MPI_Wtime()-time_count);
 
-		free(compressed_header);
 		free(fp->uncompressed_block);
 		free(fp->compressed_block);
 		free_cache(fp);
@@ -2670,7 +2669,6 @@ void writeSam_discordant_and_unmapped(
 		}
 
 		free(fp_header);
-		free(offset_in_data);
 		MPI_File_close(&out);
 		free(compressed_buff);
 		free(char_buff_uncompressed);
@@ -2679,6 +2677,9 @@ void writeSam_discordant_and_unmapped(
 		free(path);
 		
 	} //end if ( write_sam == 1 )
+
+	free(compressed_header);
+	free(offset_in_data);
 
 	//malloc_trim(0);
 }
@@ -4897,7 +4898,6 @@ void writeSam_any_dim(
 	}// end write format = bgzf
 
 }
-
 
 
 
