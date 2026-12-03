@@ -106,7 +106,7 @@ void init_goff(MPI_File mpi_filed,unsigned int headerSize,size_t fsize,int numpr
 int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold, int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads, int print);
 int parser_paired(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold,int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads,CHTbl *ref_htbl);
 int parser_single(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold,int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads,CHTbl *ref_htbl);
-int clear_htable(CHTbl *ref_htbl);
+void clear_htable(CHTbl *ref_htbl);
 
 /**
  * \brief Extract integer number of current chromosome given as a string

@@ -58,6 +58,7 @@ int compare_size_t_V2(const void *a, const void *b){
 }
 
 int partition(void *data, size_t esize, size_t i, size_t k, int (*compare)(const void *key1, const void *key2)){
+	(void)esize;
 
 	size_t *a = data;
 	size_t *pval, *temp;
@@ -162,9 +163,11 @@ int qksort(void *data, size_t size, size_t esize, size_t i, size_t k, int (*comp
 		 */
 
 
-		if ((j = partition(data, esize, i, k, compare)) < 0){
+		int partition_index = partition(data, esize, i, k, compare);
+		if (partition_index < 0){
 			return -1;
 		}
+		j = (size_t)partition_index;
 		/*
 		 * recursively sort the left partition
 		 */

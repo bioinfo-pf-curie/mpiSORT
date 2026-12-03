@@ -313,6 +313,7 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 
 size_t get_send_size(int rank, int size, size_t* buffs, size_t** send_size, int count, int k)
 {
+	(void)count;
 	int i, j;
 
 	int *stride = (int *)calloc(k*2, sizeof(int));

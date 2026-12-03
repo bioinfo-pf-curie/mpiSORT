@@ -213,11 +213,8 @@ void bruck_reads(int rank, int num_proc, size_t * buffs_by_procs, char** data2)
 	char* interbuff 			= malloc(1);
 	size_t total, send_total;
 	int packsize;
-	double time;
 
-	int count;
-
-	time = MPI_Wtime();
+	(void)MPI_Wtime();
 	for(k=1; k<num_proc; k<<=1)
 	{
 		srank = (rank - k + num_proc) % num_proc;	//Rank to send to
@@ -309,11 +306,8 @@ void bruck_offsets(int rank, int num_proc, int local_readNum, size_t* number_of_
 	int *recv_index=NULL;
 	size_t total, send_total;
 	int packsize;
-	double time;
 
-	int count;
-
-	time = MPI_Wtime();
+	(void)MPI_Wtime();
 
 	for (m = 0; m < num_proc; m++){
 		number_of_reads_by_procs[m] = 0;
@@ -427,13 +421,10 @@ void bruck_size(int rank, int num_proc, size_t local_readNum, size_t* number_of_
 	MPI_Datatype dt_send;
 	size_t *recv_size_by_proc=NULL, *send_size_by_proc=NULL;
 	int *recv_index=NULL;
-	size_t total, send_total;
+	size_t total;
 	int packsize;
-	double time;
 
-	int count;
-
-	time = MPI_Wtime();
+	(void)MPI_Wtime();
 
 	for (m = 0; m < num_proc; m++){
 		number_of_reads_by_procs[m] = 0;
@@ -485,7 +476,7 @@ void bruck_size(int rank, int num_proc, size_t local_readNum, size_t* number_of_
 		send_size_by_proc = malloc(count * sizeof(size_t));
 		recv_size_by_proc = malloc(count * sizeof(size_t));
 
-		send_total = get_send_size(rank, num_proc, number_of_reads_by_procs,
+		get_send_size(rank, num_proc, number_of_reads_by_procs,
 				&send_size_by_proc, count, k);
 
 		MPI_Pack_size(1, dt_send, comm, &packsize);
@@ -571,6 +562,9 @@ void writeSam(
 		char file_name_sorted[]
 		){
 
+		(void)total_num_read;
+		(void)chr;
+		(void)in;
 
 		/*
 		 * This section is divided in 4 steps
@@ -629,16 +623,10 @@ void writeSam(
 		int    *new_pbs_orig_rank_off_phase1 	= NULL;
 
 
-		size_t *local_offset_destination_bruck;   		// = malloc(numItems*sizeof(size_t));
-		size_t *local_offset_source_sorted_bruck;
-		int *local_reads_sizes_sorted_bruck;
-		int *local_reads_dest_rank_sorted_bruck;
-		int *local_rank_source_offset_sorted_bruck;
 
 		//variables for the writing part
 
 		//the MPI datatype
-		MPI_Datatype Datatype_Read_to_write;
 
 		//variables for MPI writes and read
 		MPI_File out;
@@ -910,7 +898,6 @@ void writeSam(
 		 *
 		 */
 
-		size_t count5=0;
 		j=0;
 		for(m = 0; m < num_proc; m++)
 		{
@@ -1046,7 +1033,6 @@ void writeSam(
                                 &read_size_2
                 );
 			
-		count5=0;
                 j=0;
                 for(m = 0; m < num_proc; m++){
                         for(k = 0; k < number_of_reads_by_procs_tmp[m]; k++)  
@@ -1080,7 +1066,6 @@ void writeSam(
 
 		//size_t pack_size = 2147483648;
 		size_t pack_size_tmp = 1024*1024*1024; //1GB
-                int chunk_data_number = 0;
                 size_t tmp_2 = 0;
 
                  for (k = 0; k < previous_local_readNum; k++){
@@ -1133,7 +1118,6 @@ void writeSam(
 		size_t start_index = 0;
 		size_t last_index = 0;
 		size_t num_read_to_pack = 0;
-		size_t size_to_pack = 0;
 		size_t number_of_reads_recieved = 0;
 		size_t total_size_recv = 0;
                 //int *new_local_reads_sizes_sorted_bruck3 = NULL;
@@ -1153,12 +1137,10 @@ void writeSam(
 			else{
                  		
 				if ( k1 == (previous_local_readNum - 1)){
-					size_to_pack = tmp_2;
                                         last_index = k1;
                                 	num_read_to_pack =  last_index - start_index + 1;
                                  }
                                  else{
-					size_to_pack = tmp_2 - new_local_reads_sizes_sorted_bruck2[k1];
                                         last_index = k1 - 1;
 					num_read_to_pack =  last_index - start_index + 1;
                                  }
@@ -1174,7 +1156,6 @@ void writeSam(
 					 fprintf(stderr, "rank %d : pack_index = %d : previous_local_readNum = %zu \n", rank, pack_index, previous_local_readNum);
                                          fprintf(stderr, "rank %d : pack_index = %d : current pack readnum = %zu \n", rank, pack_index, current_pack_readNum);
 					 fprintf(stderr, "rank %d : pack_index = %d : sz_orig_data = %zu \n", rank, pack_index, sz_orig_data);	
-					 fprintf(stderr, "rank %d : pack_index = %d : size_to_pack = %zu \n", rank, pack_index, size_to_pack);
 
 				}
 				*/	
@@ -1207,7 +1188,6 @@ void writeSam(
 				size_t i;
 				size_t new_data_sz = 0;
 				char *data_pack;
-				char *tmp_tab;
 
 				//we compute the size of data_pack
 				for (k = 0; k < current_pack_readNum; k++){
@@ -1371,7 +1351,6 @@ void writeSam(
 				j = 0;
 				//we copy contains of data3 in data2
 				size_t sz_data3 = 0;
-				size_t sz_data2 = 0;
 				for(m = 0; m < num_proc; m++){
 					
 					data2[pack_index] = malloc( (strlen(data3[m]) + 1)*sizeof(char));
@@ -1684,7 +1663,6 @@ void writeSam(
                                 size_t tmp10 = 0;
                                 int block_tmp = 0;
                                 int count_status = 0;
-                                int error_status = 0;
                                 while (tmp_size_buffer2 > 0){
                                 	MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
                                 	MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
@@ -1866,7 +1844,11 @@ void writeSam(
 			//the last rank add the magic number
 			//to be compatible with BAM 
 			if ( rank == (num_proc - 1)){
-                        	static uint8_t magic[28] =  "\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00\x42\x43\x02\x00\x1b\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+                        	static uint8_t magic[28] = {
+					0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff,
+					0x06, 0, 0x42, 0x43, 0x02, 0, 0x1b, 0, 0x03, 0,
+					0, 0, 0, 0, 0, 0, 0, 0
+				};
 				memcpy(compressed_buff + compressed_size, magic, 28);
 				compressed_size += 28;
 			}	
@@ -1987,9 +1969,13 @@ void writeSam(
 				exit(2);
 			}
 			else{
-				if( master_job_phase_2)
-					if (write_format == 0)fprintf(stderr, "Rank %d :::::[WRITE][AFTER COMPRESSION] %s.gz successfully opened\n", rank, chrName);
-					else fprintf(stderr, "Rank %d :::::[WRITE][AFTER COMPRESSION] %s.bam successfully opened\n", rank, chrName); 
+				if (master_job_phase_2) {
+					if (write_format == 0) {
+						fprintf(stderr, "Rank %d :::::[WRITE][AFTER COMPRESSION] %s.gz successfully opened\n", rank, chrName);
+					} else {
+						fprintf(stderr, "Rank %d :::::[WRITE][AFTER COMPRESSION] %s.bam successfully opened\n", rank, chrName);
+					}
+				}
 			}
 
 			time_count = MPI_Wtime();
@@ -2024,7 +2010,6 @@ void writeSam(
 				size_t tmp10 = 0;
 				int block_tmp = 0;
 				int count_status = 0;
-				int error_status = 0;
 
 				while (tmp_size_buffer2 > 0){
 				
@@ -2107,6 +2092,7 @@ void writeSam_discordant_and_unmapped(
 		char file_name_sorted[]
 		){
 
+	(void)in;
 	/*
 	 * task: writeSam_unmapped write unmapped reads
 	 *
@@ -2134,7 +2120,7 @@ void writeSam_discordant_and_unmapped(
 	//MPI_File in, out;
 	MPI_File out;
 	char* path;
-	double start, finish, io_time, time_count;
+	double time_count;
 
 	//size_t offset_source[local_readNum];
 	size_t *offset_source_unsorted = (size_t*)malloc(local_readNum*sizeof(size_t));
@@ -2146,7 +2132,6 @@ void writeSam_discordant_and_unmapped(
 	dataSize = 0;
 
 	int master_job = 0;
-	double start_phase2, finish_phase2;
 
 	//we initialize offset source and size_source
 	for(j = 0; j < local_readNum; j++){
@@ -2167,11 +2152,6 @@ void writeSam_discordant_and_unmapped(
 	//COMM_WORLD will become our new communicator
 	COMM_WORLD = split_comm;
 
-	//variables for the writing part
-	//the MPI datatype
-	MPI_Datatype Datatype_Read_to_write;
-	//variables for MPI writes and read
-
 	//first we parse the chr structure
 	//and get information of the offset in the sourcefile
 	//offsets are then translated into the data buffer offset
@@ -2187,11 +2167,9 @@ void writeSam_discordant_and_unmapped(
 		assert(offset_source_unsorted[j-1] < offset_source_unsorted[j]);
 	}
 
-	finish_phase2 = MPI_Wtime();
-	io_time = finish_phase2 - start_phase2;
 	//step 1 :: we sort the vector of input offset
 	//we sort the offset_sources
-	start = MPI_Wtime();
+	(void)MPI_Wtime();
 	for(j = 0; j < local_readNum; j++){
 		offset_source_index[j] = j;
 	}
@@ -2223,8 +2201,6 @@ void writeSam_discordant_and_unmapped(
 	free(read_size_unsorted);
 	MPI_Barrier(split_comm);
 
-	int m;
-	size_t i;
 	size_t new_data_sz = 0;
 	//we compute the size of data_pack
 	//and offset in data
@@ -2243,7 +2219,6 @@ void writeSam_discordant_and_unmapped(
 	//we compute the new offset of reads in data buffer
 	//we remove the start offset in the file
 
-	size_t total_copy=0;
 	//we copy elements from data in data_pack
 	for (k=0; k < local_readNum; k++){
 		pos = 0;
@@ -2349,7 +2324,6 @@ void writeSam_discordant_and_unmapped(
 		        size_t tmp10 = 0;
 			int block_tmp = 0;
 			int count_status = 0;
-			int error_status = 0;
 	                while (tmp_size_buffer2 > 0){
 				MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
 		        	MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
@@ -2383,12 +2357,13 @@ void writeSam_discordant_and_unmapped(
 		int file_exist = 1;
                 if (!merge){
 	        	path = (char*)malloc((strlen(output_dir) + strlen(chrName) + 40) * sizeof(char));
-			if (write_format == 0)
+			if (write_format == 0) {
 	                	sprintf(path, "%s/%s.gz", output_dir, chrName);
-        		else
+			} else {
 				sprintf(path, "%s/%s.bam", output_dir, chrName);
+			}
 
-				ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY  + MPI_MODE_CREATE, finfo, &out);
+			ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY  + MPI_MODE_CREATE, finfo, &out);
                         }
                         else{
                                 path = (char*)malloc((strlen(output_dir) + strlen(file_name_sorted) + 40) * sizeof(char));
@@ -2432,7 +2407,6 @@ void writeSam_discordant_and_unmapped(
 			
 
 		char *p6 = char_buff_uncompressed;
-		size_t counter_tmp = 0;
 		BGZF2 *fp;
         	fp = calloc(1, sizeof(BGZF2));
 		uint8_t *compressed_buff =  malloc((strlen(char_buff_uncompressed))* sizeof(uint8_t));
@@ -2501,7 +2475,11 @@ void writeSam_discordant_and_unmapped(
 			free(tmp_buffer);
 		}
 		if ( split_rank == (split_size - 1)){
-                      static uint8_t magic[28] =  "\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00\x42\x43\x02\x00\x1b\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+                      static uint8_t magic[28] = {
+				0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff,
+				0x06, 0, 0x42, 0x43, 0x02, 0, 0x1b, 0, 0x03, 0,
+				0, 0, 0, 0, 0, 0, 0, 0
+		      };
                       memcpy(compressed_buff + compressed_size, magic, 28);
                       compressed_size += 28;
                 }
@@ -2635,7 +2613,6 @@ void writeSam_discordant_and_unmapped(
 	 		size_t tmp10 = 0;
 	 		int block_tmp = 0;
 	 		int count_status = 0;
-	 		int error_status = 0;
 	 		while (tmp_size_buffer2 > 0){
 	 			time_count=MPI_Wtime();
 	        		MPI_File_set_view(out, write_offset, MPI_BYTE, MPI_BYTE, "native", finfo);
@@ -2713,6 +2690,8 @@ void writeSam_any_dim(
                 char file_name_sorted[]
 		){
 
+	(void)chr;
+	(void)in;
 
 	/*
 	 *
@@ -2745,7 +2724,6 @@ void writeSam_any_dim(
 	int ierr;
 	size_t m = 0;
 	size_t count6 = 0;
-	size_t count5 = 0;
 	//COMM_WORLD will become our new communicator
 	COMM_WORLD = split_comm;
 
@@ -2759,11 +2737,6 @@ void writeSam_any_dim(
 	int master_job_phase_2 = master_rank;
 
 	MPI_Status status;
-
-	int *all_rank_to_send					= NULL;
-	int *all_read_size_to_send				= NULL;
-	size_t *all_offset_dest_file_to_send	= NULL;
-	size_t *all_offset_source_file_to_send	= NULL;
 
 	/*
 	 * phase 1 variables
@@ -2793,9 +2766,7 @@ void writeSam_any_dim(
 	size_t *new_offset_dest_phase2 					= malloc(local_readNum* sizeof(size_t));
 	size_t *new_offset_source_sorted_phase2 		= malloc(local_readNum* sizeof(size_t));
 	int *new_read_size_phase2 						= malloc(local_readNum* sizeof(int));
-	int *new_read_size_sorted_phase3 				= NULL;
 	int *new_rank_phase2 							= malloc(local_readNum* sizeof(int));
-	size_t *new_offset_dest_index_phase2 			= malloc(local_readNum* sizeof(size_t));
 	size_t *pbs_local_source_offset					= NULL;
 	size_t *pbs_local_source_offset_index			= NULL;
 
@@ -3952,7 +3923,6 @@ void writeSam_any_dim(
 
 	//fprintf(stderr, "Rank %d :::::[WRITE_ANY_DIM][PHASE 3] test1 \n");
         
-	count5=0;
         j=0;
         for(m = 0; m < num_proc; m++){
         	for(k = 0; k < number_of_reads_by_procs_tmp[m]; k++)
@@ -3986,7 +3956,6 @@ void writeSam_any_dim(
 
        	//size_t pack_size = 2147483648;
        	size_t pack_size_tmp = 1024*1024*1024; //1GB
-       	int chunk_data_number = 0;
        	size_t tmp_2 = 0;
 
        	for (k = 0; k < previous_local_readNum; k++){
@@ -4029,7 +3998,6 @@ void writeSam_any_dim(
         size_t start_index = 0;
         size_t last_index = 0;
         size_t num_read_to_pack = 0;
-        size_t size_to_pack = 0;
         size_t number_of_reads_recieved = 0;
         size_t total_size_recv = 0;
 	size_t *number_of_reads_by_procs = calloc( num_proc, sizeof(size_t));
@@ -4046,12 +4014,10 @@ void writeSam_any_dim(
                 else{
                                
                 	if ( k1 == (previous_local_readNum - 1)){
-                        	size_to_pack = tmp_2;
                                 last_index = k1;
                                 num_read_to_pack =  last_index - start_index + 1;
                         }
                         else{
-                                size_to_pack = tmp_2 - new_read_size_phase2[k1];
                                 last_index = k1 - 1;
                                 num_read_to_pack =  last_index - start_index + 1;
                         }
@@ -4067,7 +4033,6 @@ void writeSam_any_dim(
                                          fprintf(stderr, "rank %d : pack_index = %d : previous_local_readNum = %zu \n", rank, pack_index, previous_local_readNum);
                                          fprintf(stderr, "rank %d : pack_index = %d : current pack readnum = %zu \n", rank, pack_index, current_pack_readNum);
                                          fprintf(stderr, "rank %d : pack_index = %d : sz_orig_data = %zu \n", rank, pack_index, sz_orig_data);  
-                                         fprintf(stderr, "rank %d : pack_index = %d : size_to_pack = %zu \n", rank, pack_index, size_to_pack);
 
                                 }
                                 */      
@@ -4093,7 +4058,6 @@ void writeSam_any_dim(
                         size_t i;
                         size_t new_data_sz = 0;
                         char *data_pack;
-                        char *tmp_tab;
 
                         //we compute the size of data_pack
                         for (k = 0; k < current_pack_readNum; k++){
@@ -4250,7 +4214,6 @@ void writeSam_any_dim(
                         j = 0;
                         //we copy contains of data3 in data2
                         size_t sz_data3 = 0;
-                        size_t sz_data2 = 0;
                         for(m = 0; m < num_proc; m++){
                                         
                         	data2[pack_index] = malloc( (strlen(data3[m]) + 1)*sizeof(char));
@@ -4536,7 +4499,6 @@ void writeSam_any_dim(
                         size_t tmp10 = 0;
                         int block_tmp = 0;
                         int count_status = 0;
-                        int error_status = 0;
                         while (tmp_size_buffer2 > 0){
          	               MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
                                MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
@@ -4692,7 +4654,11 @@ void writeSam_any_dim(
 		//the last rank add the magic number
 		//to be compatible with BAM 
 		if ( rank == (num_rank - 1 )) {
-			static uint8_t magic[28] =  "\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00\x42\x43\x02\x00\x1b\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+			static uint8_t magic[28] = {
+				0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff,
+				0x06, 0, 0x42, 0x43, 0x02, 0, 0x1b, 0, 0x03, 0,
+				0, 0, 0, 0, 0, 0, 0, 0
+			};
 			memcpy(compressed_buff + compressed_size, magic, 28);
 			compressed_size += 28;
 		}	
@@ -4839,7 +4805,6 @@ void writeSam_any_dim(
                         size_t tmp10 = 0;
                         int block_tmp = 0;
                         int count_status = 0;
-                        int error_status = 0;
 
                         while (tmp_size_buffer2 > 0){
 
@@ -4898,6 +4863,3 @@ void writeSam_any_dim(
 	}// end write format = bgzf
 
 }
-
-
-

@@ -33,19 +33,34 @@
 
 char parse_mode;
 
+#define READ_TOKEN(destination, cursor, delimiter) do { \
+	char *token_end; \
+	(destination) = (cursor); \
+	token_end = strchr((cursor), (delimiter)); \
+	if (!token_end) goto err_ret; \
+	(cursor) = token_end + 1; \
+} while (0)
+
+#define SKIP_TOKEN(cursor, delimiter) do { \
+	char *token_end = strchr((cursor), (delimiter)); \
+	if (!token_end) goto err_ret; \
+	(cursor) = token_end + 1; \
+} while (0)
+
 size_t hash_name(char *begin_name, char *end_name, int max)
  {
- 	int i, j;
+ 	size_t i, last_letter;
+	int j;
  	size_t result = 0;
 	size_t name_length = end_name - begin_name;
 	char *line = begin_name; 
 
- 	for(i = 0, j = 0; i < name_length; i++) {
+ 	for(i = 0, last_letter = 0; i < name_length; i++) {
  		if( (line[i] >= 'A' && line[i] <= 'Z') || (line[i] >= 'a' && line[i] <= 'z') )
- 			j = i;
+ 			last_letter = i;
  	}
 
- 	i = j + 1;
+ 	i = last_letter + 1;
  	for(j = 0; i < name_length && j < max; i++) {
  		if(line[i] >= '0' && line[i] <= '9') {
  			char tmp;
@@ -68,11 +83,12 @@ size_t hash_name(char *s, int max){
 
 void init_goff(MPI_File mpi_filed,unsigned int headerSize,size_t fsize,int numproc,int rank, size_t *goff){
 
+	(void)rank;
 
 	char * current_line = NULL;
 	MPI_Status status;
 	int i = 0;
-	int j = 0;
+	size_t j = 0;
 
 	size_t lsize = fsize/numproc;
 	goff[0]=headerSize;
@@ -101,18 +117,13 @@ void init_goff(MPI_File mpi_filed,unsigned int headerSize,size_t fsize,int numpr
 int parser_single(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold,
 		int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads , CHTbl *ref_htbl){
 
-		#define _read_token_tab(_p) (_p); do { char *tab = strchr((_p), '\t'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0)
-                #define _read_token_ret(_p) (_p); do { char *tab = strchr((_p), '\n'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0)
+		(void)chrNames;
 
-                char *currentCarac;
 		char *p = localData;
-                char *p1 = localData;
                 char *q;
                 char *q1, *q2;
                 char *name;
-                char *flag;
                 char *chr_txt;
-                char *mchr_txt;
                 char *coord_txt;
                 char *qual_txt;
 		char chr_name[100];
@@ -120,8 +131,6 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                 //char currentLine[MAX_LINE_SIZE];
                 unsigned char quality;
                 unsigned int i, chr, nbchr = 0;
-                int lastChr = -1;
-                int next;
 		size_t total_computed = 0;
                 size_t lineSize, offset_read_in_source_file;
                 size_t coord;
@@ -142,7 +151,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
 		 while( total_computed < size2compute) {
 		
 			for (i = 0; i<100; i++) chr_name[i]=0;
-                        q = _read_token_ret(p);
+                        READ_TOKEN(q, p, '\n');
 			
 			//for debug
 	                //memcpy(currentLine, q , p -q );
@@ -151,28 +160,29 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                         total_computed += p - q;
                         lineSize = p - q;
  			//get the name
-                        name = _read_token_tab(q);
+                        READ_TOKEN(name, q, '\t');
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         //get the flag
-                        flag = _read_token_tab(q);
+                        SKIP_TOKEN(q, '\t');
 
                         //get the chr name)
-                        chr_txt = _read_token_tab(q);
+                        READ_TOKEN(chr_txt, q, '\t');
                         if ( *chr_txt == '*' ) chr = (nbchr-1);
                         else{
                                 memcpy(chr_name, chr_txt , q - chr_txt - 1);
                                 //look the index of the chromosom in hash table
-                                chr = chtbl_lookup(ref_htbl, chr_name);
-                                assert(chr >= 0);
+                                int chr_index = chtbl_lookup(ref_htbl, chr_name);
+                                assert(chr_index >= 0);
+                                chr = (unsigned int)chr_index;
                         }
 
 			//GO TO COORD
                         if (parse_mode != MODE_NAME) {
-                                coord_txt = _read_token_tab(q);
+                                READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
                         }
 
-                        qual_txt = _read_token_tab(q);
+                        READ_TOKEN(qual_txt, q, '\t');
                         quality = strtoull(q, &qual_txt, 10);
 
 			//fprintf(stderr, "currentLine = %s \n chr_name = %s :::: chr = %d :::: coord = %zu  \n ", currentLine, chr_name, chr, coord);
@@ -222,25 +232,18 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
 int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold,
                 int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads, int print){
 
+		(void)chrNames;
+		(void)print;
 
-		#define _read_token_tab(_p) (_p); do { char *tab = strchr((_p), '\t'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0)
-		#define _read_token_ret(_p) (_p); do { char *tab = strchr((_p), '\n'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0) 
 
-		char *currentCarac;
 		char *p = localData;
-		char *p1 = localData;
 		char *q;
 		char *q1, *q2;
 		char *name;
-		char *flag;
-		char *chr_txt;
-		char *mchr_txt; 
 		char *coord_txt;
 		char *qual_txt;
                 unsigned char quality;
-                unsigned int i, chr, nbchr = 0, mchr;
-                int lastChr = -1;
-                int next;
+                unsigned int i, chr, nbchr = 0;
 		size_t total_computed = 0;
                 size_t lineSize, offset_read_in_source_file;
                 size_t coord;
@@ -255,34 +258,31 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 		 
 		 while( total_computed < size2compute){
 
-			q = _read_token_ret(p);
+			READ_TOKEN(q, p, '\n');
 			assert(*p != '\n');	
                  	total_computed += p - q;
                  	lineSize = p - q;
 
 			//we pass the name 
-			name = _read_token_tab(q);
+			READ_TOKEN(name, q, '\t');
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
 			//pass the flag
-			flag = _read_token_tab(q);
+			SKIP_TOKEN(q, '\t');
 			//pass the chr
-			chr_txt = _read_token_tab(q);  
+			SKIP_TOKEN(q, '\t');
 			chr = 0;                        
 			
 			if (parse_mode != MODE_NAME) {
-                		coord_txt = _read_token_tab(q);
+                		READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
                                 
                         }
                         
-			qual_txt = _read_token_tab(q);
+			READ_TOKEN(qual_txt, q, '\t');
                         quality = strtoull(q, &qual_txt, 10);
-			if (parse_mode != MODE_NAME) _read_token_tab(q);		
+			SKIP_TOKEN(q, '\t');
 			
-			mchr_txt = _read_token_tab(q);
-                        if( *q == '=') mchr = chr;
-                        else if( *q == '*') mchr = (nbchr-1);
-                        else mchr = 0;
+			SKIP_TOKEN(q, '\t');
 
         		if (chr < nbchr-2){
 				if(quality >= threshold){
@@ -331,28 +331,21 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 int parser_paired(char *localData, size_t size2compute, int rank, size_t start_offset, unsigned char threshold,
 		int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads, CHTbl *ref_htbl){
 
-		#define _read_token_tab(_p) (_p); do { char *tab = strchr((_p), '\t'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0)
-                #define _read_token_ret(_p) (_p); do { char *tab = strchr((_p), '\n'); if (!tab) goto err_ret;  (_p) = tab + 1; } while (0) 
+		(void)chrNames;
 
-		char *currentCarac;
 		char *p = localData;
-                char *p1 = localData;
                 char *q;
                 char *q1;
 		char *q2;
                 char *name;
-                char *flag;
                 char *chr_txt;
 		char *mchr_txt;
                 char *coord_txt;
                 char *qual_txt;
-		char *cigar, cigar_str[100];
 		char chr_name[100];
 		char mchr_name[100];
 		unsigned char quality;
 		unsigned int i, chr, nbchr = 0, mchr;
-		int lastChr = -1;
-		int next;
 		size_t lineSize, offset_read_in_source_file;
 		size_t coord;
 		size_t *readNumberByChr;
@@ -367,41 +360,42 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 		while( total_computed < size2compute ){
 
 			for (i = 0; i<100; i++){chr_name[i]=0;mchr_name[i]=0;}
-			q = _read_token_ret(p);
+			READ_TOKEN(q, p, '\n');
 
 			assert(*p != '\n');
                         total_computed += p - q;
 			lineSize = p - q;
 			//get the name
-			name = _read_token_tab(q);
+			READ_TOKEN(name, q, '\t');
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         
 			//get the flag
-			flag = _read_token_tab(q);
+			SKIP_TOKEN(q, '\t');
 			//get the chr name)
-			chr_txt = _read_token_tab(q);
+			READ_TOKEN(chr_txt, q, '\t');
 			if ( *chr_txt == '*' ) chr = (nbchr-1);
 			else{
 				memcpy(chr_name, chr_txt , q - chr_txt - 1);
 				//look the index of the chromosom in hash table
-				chr = chtbl_lookup(ref_htbl, chr_name);
-				assert(chr >= 0);   				 
+				int chr_index = chtbl_lookup(ref_htbl, chr_name);
+				assert(chr_index >= 0);
+				chr = (unsigned int)chr_index;
 			}
 			
 			//GO TO COORD
 			//coord_txt = _read_token_tab(q);
 			if (parse_mode != MODE_NAME) {
-				coord_txt = _read_token_tab(q);
+				READ_TOKEN(coord_txt, q, '\t');
 				coord = strtoull(coord_txt, &q, 10);
 			}
 			//got to qual 
-			qual_txt = _read_token_tab(q);
+			READ_TOKEN(qual_txt, q, '\t');
 			quality = strtoull(q, &qual_txt, 10);
 			//goto cigar
-			if (parse_mode != MODE_NAME) _read_token_tab(q);
-			cigar =  _read_token_tab(q);
+			SKIP_TOKEN(q, '\t');
+			SKIP_TOKEN(q, '\t');
 			//goto mate mchr
-			mchr_txt = _read_token_tab(q);
+			READ_TOKEN(mchr_txt, q, '\t');
 
                         if( *mchr_txt == '=') mchr = chr;
                         else if( *mchr_txt == '*') mchr = (nbchr-1);
@@ -509,7 +503,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 
 }
 
-int clear_htable(CHTbl *ref_htbl){
+void clear_htable(CHTbl *ref_htbl){
 	chtbl_destroy(ref_htbl);
 }
 
@@ -545,7 +539,7 @@ int getChr(char *str, char** chrNames, int nbchr){
 void get_coordinates_and_offset_source_and_size_and_free_reads(int rank, int *local_read_rank, size_t *coordinates,
                 size_t* offset, int* size, Read* data_chr, int local_readNum){
 
-        size_t j;
+        int j;
         Read* chr = data_chr;
         Read* to_free = chr;
         for(j = 0; j < local_readNum; j++){
@@ -568,7 +562,7 @@ size_t init_coordinates_and_size(int rank, int *local_reads_rank, size_t *local_
                 size_t* coordinates, int* size, Read* data_chr, int local_readNum)
 {
         size_t dataSize = 0;
-        size_t j;
+        int j;
         Read* chr = data_chr;
         for(j = 0; j < local_readNum; j++){
                 size[j] = 0;
@@ -588,7 +582,7 @@ size_t init_coordinates_and_size2(int rank, int *local_reads_rank,
                 size_t* coordinates, int* size, Read* data_chr, int local_readNum)
 {
         size_t dataSize = 0;
-        size_t j;
+        int j;
         Read* chr = data_chr;
         for(j = 0; j < local_readNum; j++){
                 size[j] = 0;
@@ -611,7 +605,8 @@ void chosen_split_rank_gather_size_t(MPI_Comm split_comm, int rank, int num_proc
                 size_t *start_size_per_job, size_t *all_data, size_t *data, size_t start_index)
 {
         MPI_Status status;
-        size_t j, k;
+        int j;
+        size_t k;
         if (rank == master){
                 size_t st = start_size_per_job[master];
                 for (k = 0; k < size_per_jobs[master]; k++){
@@ -636,7 +631,3 @@ void chosen_split_rank_gather_size_t(MPI_Comm split_comm, int rank, int num_proc
                 MPI_Send(data, size, MPI_LONG_LONG_INT, master,  0, split_comm);
         }
 }
-
-
-
-

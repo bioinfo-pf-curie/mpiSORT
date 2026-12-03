@@ -126,12 +126,11 @@ static void MergeSortRec(SORT_TYPE_MS *array, const Range range, SORT_TYPE_MS *b
         memcpy(&array[A.start + insert], &buffer[A_count], (Range_length(A) - A_count) * sizeof(SORT_TYPE_MS));
 }
 
-static void MergeSortMain(SORT_TYPE_MS *array, const SORT_TYPE_MS array_count) {
+static inline void MergeSortMain(SORT_TYPE_MS *array, const SORT_TYPE_MS array_count) {
         SORT_TYPE_MS *buffer = malloc(((array_count +1)/2) * sizeof(SORT_TYPE_MS));
 	MergeSortRec(array, Range_new(0, array_count), buffer);
         free(buffer);
 }
 
 #endif
-
 

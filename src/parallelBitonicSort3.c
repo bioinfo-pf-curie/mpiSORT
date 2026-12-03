@@ -88,19 +88,6 @@ static int compare_size_t_V2(const void *a, const void *b){
 
 }
 
-static int compare_size_t3(const void *a, const void *b){
-
-	 size_t aa = *(size_t *)a, bb = *(size_t *)b;
-
-	 if (base_arr2[aa] > base_arr2[bb])
-		return 1;
-	else if (base_arr2[aa] < base_arr2[bb])
-		return -1;
-	else
-		return 0;
-}
-
-
 void ParallelBitonicSort3(MPI_Comm split_comm,
 						  int my_rank,
 						  int dimension,
@@ -355,7 +342,7 @@ void Merge_split3(
         int     partner       /* in     */,
         int 	rank				/* in 	  */) {
 
-	int number_amount;
+	(void)rank;
     MPI_Status status;
     size_t k=0;
 
@@ -381,7 +368,6 @@ void Merge_split3(
    	size_t *interbuff;
    	res = MPI_Alloc_mem((4*list_size)*sizeof(size_t), MPI_INFO_NULL, &interbuff);
    	assert(res == MPI_SUCCESS);
-   	size_t *pos_buff=interbuff;
 
    	for ( k = 0 ; k < list_size; k++ ){
    		interbuff[k] 				=  local_list[k];
@@ -473,6 +459,7 @@ void Merge_list_low3(
         int  	*list_tmp_key3   /* in     */
         ) {
 
+	(void)list_index;
 	size_t  i;
     size_t  index1 = 0;
     size_t  index2 = 0;
@@ -538,6 +525,7 @@ void Merge_list_high3(
 		 int	 *list_tmp_key3   /* in     */
 		 ) {
 
+	(void)list_index;
 
     size_t  i;
     size_t  index1 = list_size - 1;
@@ -556,7 +544,7 @@ void Merge_list_high3(
     size_t counter =0;
     int  rank;
     MPI_Comm_rank(COMM_WORLD, &rank);
-    for (i = list_size - 1; i >= 0; i--){
+    for (i = list_size; i-- > 0; ){
 
         if (list_key[index1] >= list_tmp_key[index2]) {
 
@@ -618,9 +606,11 @@ int bitonic_qksort3(void *data, size_t size, size_t esize, size_t i, size_t k, i
 		 * find where to partition the elements
 		 */
 
-		if ((j = bitonic_partition3(data, esize, i, k, compare)) < 0){
+		int partition_index = bitonic_partition3(data, esize, i, k, compare);
+		if (partition_index < 0){
 			return -1;
 		}
+		j = (size_t)partition_index;
 
 		/*
 		 * recursively sort the left partition
@@ -638,6 +628,7 @@ int bitonic_qksort3(void *data, size_t size, size_t esize, size_t i, size_t k, i
 
 
 int bitonic_issort3(void *data, size_t size, size_t esize, int (*compare)(const void *key, const void *key2)){
+	(void)esize;
 
 	size_t *a = data;
 	size_t *key;
@@ -648,12 +639,12 @@ int bitonic_issort3(void *data, size_t size, size_t esize, int (*compare)(const 
 
 	for ( j = 1; j < size; j++){
 		memcpy(key, &a[j], sizeof(size_t));
-		i = j - 1;
-		while (i >= 0 && compare(&a[i], key) > 0){
-			memcpy(&a[(i + 1)], &a[i], sizeof(size_t));
+		i = j;
+		while (i > 0 && compare(&a[i - 1], key) > 0){
+			memcpy(&a[i], &a[i - 1], sizeof(size_t));
 			i--;
 		}
-		memcpy(&a[(i + 1)], key, sizeof(size_t));
+		memcpy(&a[i], key, sizeof(size_t));
 	}
 
 	free(key);
@@ -662,6 +653,7 @@ int bitonic_issort3(void *data, size_t size, size_t esize, int (*compare)(const 
 }
 
 int bitonic_partition3(void *data, size_t esize, size_t i, size_t k, int (*compare)(const void *key1, const void *key2)){
+	(void)esize;
 
 	size_t *a = data;
 	size_t *pval, *temp;

@@ -261,7 +261,7 @@ void parallel_sort_any_dim(
 	 * in all_vector_
 	 */
 	double time_count  = MPI_Wtime();
-	double time_count1 = MPI_Wtime();
+	(void)MPI_Wtime();
 
 	if (split_rank ==chosen_split_rank){
 

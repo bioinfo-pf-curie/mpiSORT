@@ -114,7 +114,7 @@ report_error(BGZF2* fp, const char* message) {
 int bgzf2_check_bgzf(const char *fn)
 {
     BGZF2 *fp;
-    uint8_t buf[10],magic[10]="\037\213\010\4\0\0\0\0\0\377";
+    uint8_t buf[10], magic[10] = {0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff};
     int n;
 
     if ((fp = bgzf2_open(fn, "r")) == 0) 
@@ -627,11 +627,11 @@ int bgzf2_close(BGZF2* fp)
     if (fp->open_mode == 'w') {
         if (bgzf2_flush(fp) != 0) return -1;
 		{ // add an empty block
-			int count, block_length = deflate_block(fp, 0);
+			int block_length = deflate_block(fp, 0);
 #ifdef _USE_KNETFILE
-			count = fwrite(fp->compressed_block, 1, block_length, fp->x.fpw);
+			fwrite(fp->compressed_block, 1, block_length, fp->x.fpw);
 #else
-			count = fwrite(fp->compressed_block, 1, block_length, fp->file);
+			fwrite(fp->compressed_block, 1, block_length, fp->file);
 #endif
 		}
 #ifdef _USE_KNETFILE
@@ -667,7 +667,11 @@ void bgzf2_set_cache_size(BGZF2 *fp, int cache_size)
 
 int bgzf2_check_EOF(BGZF2 *fp)
 {
-	static uint8_t magic[28] = "\037\213\010\4\0\0\0\0\0\377\6\0\102\103\2\0\033\0\3\0\0\0\0\0\0\0\0\0";
+	static uint8_t magic[28] = {
+		0x1f, 0x8b, 0x08, 0x04, 0, 0, 0, 0, 0, 0xff,
+		0x06, 0, 0x42, 0x43, 0x02, 0, 0x1b, 0, 0x03, 0,
+		0, 0, 0, 0, 0, 0, 0, 0
+	};
 	uint8_t buf[28];
 	off_t offset;
 #ifdef _USE_KNETFILE

@@ -50,7 +50,10 @@ void preWrite(Read* chr, size_t readNum, char** data, int* size){
 		dataSize += size[j];
 		s = chr->string;
 
-		*data = (char*)realloc(data, (dataSize+1)*sizeof(char));
+		char *resized = realloc(*data, dataSize + 1);
+		if (resized == NULL)
+			abort();
+		*data = resized;
 
 		while(*s){
 			(*data)[k++] = *s++;
@@ -65,6 +68,8 @@ void preWrite(Read* chr, size_t readNum, char** data, int* size){
 }
 
 MPI_Offset startOffset(int rank, int num_proc, size_t blockSize, size_t headerSize, int nbchr, size_t readNum, MPI_Comm comm){
+	(void)nbchr;
+	(void)readNum;
 	size_t delay = 0;
 	MPI_Offset offset = headerSize;
 
