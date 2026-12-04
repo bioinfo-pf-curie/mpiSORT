@@ -1,4 +1,4 @@
 
 SUBDIRS = . src
 
-EXTRA_DIST = docs examples README.md CHANGELOG
+EXTRA_DIST = docs examples tests README.md CHANGELOG
