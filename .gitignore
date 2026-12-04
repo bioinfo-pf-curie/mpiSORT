@@ -9,6 +9,7 @@ depcomp
 .deps
 install-sh
 .local.el
+Makefile
 Makefile.in
 missing
 mpisort-*.tar.gz
