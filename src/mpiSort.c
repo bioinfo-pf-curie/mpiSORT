@@ -568,8 +568,8 @@ int main (int argc, char *argv[]){
 
 	//We count how many reads we found
 	size_t nb_reads_total =0,nb_reads_global =0;
-	for(j=0;j<nbchr;j++){
-		nb_reads_total+=readNumberByChr[j];
+	for (int chr_index = 0; chr_index < nbchr; chr_index++) {
+		nb_reads_total += readNumberByChr[chr_index];
 	}
 
 	MPI_Allreduce(&nb_reads_total, &nb_reads_global, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
@@ -1010,14 +1010,14 @@ int main (int argc, char *argv[]){
 				MPI_Gather(&last_local_offset, 1, MPI_LONG_LONG_INT, y, 1, MPI_LONG_LONG_INT, 0, split_comm);
 
 				if (split_rank ==0){
-					for (k1 = 1; k1 < (split_size + 1); k1++) {
-						y2[k1] = y[k1-1];
+					for (int rank_index = 1; rank_index <= split_size; rank_index++) {
+						y2[rank_index] = y[rank_index - 1];
 					}
 				}
 
 				if (split_rank ==0){
-					for (k1 = 1; k1 < (split_size +1); k1++) {
-						y2[k1] = y2[k1-1] + y2[k1];
+					for (int rank_index = 1; rank_index <= split_size; rank_index++) {
+						y2[rank_index] = y2[rank_index - 1] + y2[rank_index];
 					}
 				}
 

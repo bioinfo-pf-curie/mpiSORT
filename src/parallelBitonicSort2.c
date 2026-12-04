@@ -186,6 +186,9 @@ void Local_sort2(
 			index_vector[j] = j;
 	}
 
+	/* Stable secondary sort by source offset, then primary sort by key. */
+	base_arr2 = local_keys3;
+	MergeSortMain(index_vector, list_size);
 	base_arr2 = local_keys;
 	//bitonic_qksort2(index_vector, list_size, sizeof(size_t), 0, list_size - 1, compare_size_t);
 	MergeSortMain(index_vector, list_size);
@@ -509,7 +512,9 @@ void Merge_list_low2(
     scratch_list_key4[0] = 0;
 
     for (i = 0; i < list_size; i++){
-        if (list_key[index1] <= list_tmp_key[index2]) {
+        if (list_key[index1] < list_tmp_key[index2] ||
+            (list_key[index1] == list_tmp_key[index2] &&
+             list_key3[index1] <= list_tmp_key3[index2])) {
 
         	scratch_list_key[i]  = list_key[index1];
         	scratch_list_key1[i] = list_key1[index1];
@@ -584,7 +589,9 @@ void Merge_list_high2(
     //MPI_Comm_rank(COMM_WORLD, &rank);
     for (i = list_size; i-- > 0; ){
 
-        if (list_key[index1] >= list_tmp_key[index2]) {
+        if (list_key[index1] > list_tmp_key[index2] ||
+            (list_key[index1] == list_tmp_key[index2] &&
+             list_key3[index1] >= list_tmp_key3[index2])) {
 
         	scratch_list_key[i]  = list_key[index1];
         	scratch_list_key1[i] = list_key1[index1];

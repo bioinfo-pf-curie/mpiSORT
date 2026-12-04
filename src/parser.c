@@ -33,6 +33,17 @@
 
 char parse_mode;
 
+/* Coordinate sort keys reserve the low bit for SAM's reverse-strand flag. */
+static size_t coordinate_sort_key(size_t position, unsigned long flag)
+{
+	if (position > (size_t)-1 / 2) {
+		fprintf(stderr, "SAM position is too large for the coordinate sort key\n");
+		MPI_Abort(MPI_COMM_WORLD, 1);
+		abort();
+	}
+	return (position << 1) | ((flag & 0x10UL) != 0);
+}
+
 #define READ_TOKEN(destination, cursor, delimiter) do { \
 	char *token_end; \
 	(destination) = (cursor); \
@@ -123,6 +134,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                 char *q;
                 char *q1, *q2;
                 char *name;
+		char *flag;
                 char *chr_txt;
                 char *coord_txt;
                 char *qual_txt;
@@ -163,7 +175,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                         READ_TOKEN(name, q, '\t');
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         //get the flag
-                        SKIP_TOKEN(q, '\t');
+                        READ_TOKEN(flag, q, '\t');
 
                         //get the chr name)
                         READ_TOKEN(chr_txt, q, '\t');
@@ -180,6 +192,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                         if (parse_mode != MODE_NAME) {
                                 READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
+				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
                         }
 
                         READ_TOKEN(qual_txt, q, '\t');
@@ -240,6 +253,7 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 		char *q;
 		char *q1, *q2;
 		char *name;
+		char *flag;
 		char *coord_txt;
 		char *qual_txt;
                 unsigned char quality;
@@ -267,7 +281,7 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 			READ_TOKEN(name, q, '\t');
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
 			//pass the flag
-			SKIP_TOKEN(q, '\t');
+			READ_TOKEN(flag, q, '\t');
 			//pass the chr
 			SKIP_TOKEN(q, '\t');
 			chr = 0;                        
@@ -275,6 +289,7 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 			if (parse_mode != MODE_NAME) {
                 		READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
+				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
                                 
                         }
                         
@@ -338,6 +353,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
                 char *q1;
 		char *q2;
                 char *name;
+		char *flag;
                 char *chr_txt;
 		char *mchr_txt;
                 char *coord_txt;
@@ -370,7 +386,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         
 			//get the flag
-			SKIP_TOKEN(q, '\t');
+			READ_TOKEN(flag, q, '\t');
 			//get the chr name)
 			READ_TOKEN(chr_txt, q, '\t');
 			if ( *chr_txt == '*' ) chr = (nbchr-1);
@@ -387,6 +403,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 			if (parse_mode != MODE_NAME) {
 				READ_TOKEN(coord_txt, q, '\t');
 				coord = strtoull(coord_txt, &q, 10);
+				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
 			}
 			//got to qual 
 			READ_TOKEN(qual_txt, q, '\t');
