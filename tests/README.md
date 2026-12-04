@@ -1,0 +1,32 @@
+# Reproducibility tests
+
+Build mpiSORT first, then run:
+
+```sh
+make -C tests
+```
+
+The test uses the bundled paired-end SAM file, runs coordinate and name
+sorting twice at 1, 2, 4 and 8 MPI ranks, and tests both SAM and BGZF outputs.
+It checks byte-for-byte reproducibility at each rank count, SAM bytes and
+decompressed BGZF content across rank counts, SAM versus BGZF content, input
+record preservation, and mapped coordinate/strand ordering. BGZF compressed
+bytes can differ across rank counts even when the decompressed content is
+identical. By default, the test also compares the records and per-chromosome
+coordinate/strand and read-name sequences with `samtools sort` and
+`samtools sort -n`. Record order within an equal sort key is not compared.
+The name comparison applies to this bundled input: mpiSORT's name-derived key
+is not generally equivalent to samtools' natural read-name ordering.
+
+The full test can take several minutes, especially with one rank. To run a
+smaller test or pass options required by your MPI implementation:
+
+```sh
+make -C tests RANKS="2 4" REPEATS=2 MPI_ARGS="--oversubscribe"
+```
+
+`MPISORT`, `MPIRUN`, `SAMTOOLS`, and `TIMEOUT` customize the executables and
+per-run timeout in seconds. Set `CHECK_SAMTOOLS=0` to skip the samtools
+comparison. Use `KEEP=1` to retain logs and outputs on success; they are always
+retained on failure. The test requires Bash, GNU `timeout`, `awk`, `sort`,
+`cmp`, `gzip`, samtools, and an MPI launcher accepting `-n`.
