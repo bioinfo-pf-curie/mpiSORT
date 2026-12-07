@@ -162,7 +162,6 @@ int create_send_datatype_for_size(int rank, int size, size_t *num_reads_by_procs
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -171,7 +170,6 @@ int create_send_datatype_for_size(int rank, int size, size_t *num_reads_by_procs
 			indices[j] = (MPI_Aint)dest_size[(i+rank)%size];
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)(num_reads_by_procs[(i+rank)%size]);
-			total += blocklens[j];
 			oldtypes[j] = MPI_INT;
 
 			j++;
@@ -225,7 +223,6 @@ int create_send_datatype_for_offsets(int rank, int size, size_t *num_reads_by_pr
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -234,7 +231,6 @@ int create_send_datatype_for_offsets(int rank, int size, size_t *num_reads_by_pr
 			//indices[j] = dest_offsets[(i+rank)%size];
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)(num_reads_by_procs[(i+rank)%size]);
-			total += blocklens[j];
 			oldtypes[j] = MPI_LONG_LONG_INT;
 
 			j++;
@@ -288,7 +284,6 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -296,7 +291,6 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 			MPI_Get_address(data[(i+rank)%size], &indices[j]);
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)buffs[(i+rank)%size];
-			total += blocklens[j];
 			oldtypes[j] = MPI_CHAR;
 
 			j++;

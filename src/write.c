@@ -1666,7 +1666,6 @@ void writeSam(
                         else {
                         	char *buff_tmp = char_buff_uncompressed;
                                 size_t tmp10 = 0;
-                                int block_tmp = 0;
                                 int count_status = 0;
                                 while (tmp_size_buffer2 > 0){
                                 	MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
@@ -1676,7 +1675,6 @@ void writeSam(
                                         buff_tmp += tmp_size_buffer2;
                                         tmp10 += tmp_size_buffer2;
                                         write_offset += tmp_size_buffer2;
-                                        block_tmp++;
                                         if ( (samSize - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
                                         else tmp_size_buffer2 = (samSize - tmp10);
                                 }
@@ -2018,7 +2016,6 @@ void writeSam(
 			else {
 				uint8_t *compressed_buff_tmp = compressed_buff;
 				size_t tmp10 = 0;
-				int block_tmp = 0;
 				int count_status = 0;
 
 				while (tmp_size_buffer2 > 0){
@@ -2031,7 +2028,6 @@ void writeSam(
 					compressed_buff_tmp += tmp_size_buffer2;
 					tmp10 += tmp_size_buffer2;
 					write_offset += tmp_size_buffer2;
-					block_tmp++;
 
 					if ( (compSize - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
 					else tmp_size_buffer2 = (compSize - tmp10);
@@ -2112,7 +2108,6 @@ void writeSam_discordant_and_unmapped(
 	size_t j;
 	size_t k;
 	int ierr;
-	size_t dataSize;
 
 	
 
@@ -2139,7 +2134,6 @@ void writeSam_discordant_and_unmapped(
 	//int size_source[local_readNum];
 
 	read_size_unsorted[0] = 0;
-	dataSize = 0;
 
 	int master_job = 0;
 
@@ -2169,7 +2163,6 @@ void writeSam_discordant_and_unmapped(
 		//offset is the read size
 		offset_source_unsorted[j] = chr->offset_source_file;
 		read_size_unsorted[j] = (int)chr->offset; //read length
-		dataSize += chr->offset;
 		chr = chr->next;
 	}
 
@@ -2337,7 +2330,6 @@ void writeSam_discordant_and_unmapped(
 		else {
 			char *buff_tmp = char_buff_uncompressed;
 		        size_t tmp10 = 0;
-			int block_tmp = 0;
 			int count_status = 0;
 	                while (tmp_size_buffer2 > 0){
 				MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
@@ -2347,7 +2339,6 @@ void writeSam_discordant_and_unmapped(
 		        	buff_tmp += tmp_size_buffer2;
 		        	tmp10 += tmp_size_buffer2;
 		        	write_offset += tmp_size_buffer2;
-		 		block_tmp++;
 		        	if ( (samSize - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
 		        	else tmp_size_buffer2 = (samSize - tmp10);
 		 	}
@@ -2631,7 +2622,6 @@ void writeSam_discordant_and_unmapped(
 		else {
 			uint8_t *compressed_buff_tmp = compressed_buff;
 	 		size_t tmp10 = 0;
-	 		int block_tmp = 0;
 	 		int count_status = 0;
 	 		while (tmp_size_buffer2 > 0){
 	 			time_count=MPI_Wtime();
@@ -2642,7 +2632,6 @@ void writeSam_discordant_and_unmapped(
 	        		compressed_buff_tmp += tmp_size_buffer2;
 				tmp10 += tmp_size_buffer2;
 	        		write_offset += tmp_size_buffer2;
-	        		block_tmp++;
 	        		if ( (compressed_size - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
 	        		else tmp_size_buffer2 = compressed_size - tmp10;
 	        	
@@ -3171,12 +3160,6 @@ void writeSam_any_dim(
 
 			time_count = MPI_Wtime();
 
-			//we compute a new total number of reads
-			size_t total_num_read_after_bitonic_sort = 0;
-			for (k = 0; k < dimensions; k++){
-				total_num_read_after_bitonic_sort += pbs_local_num_read_per_job_phase1[k];
-			}
-
 			// now we gather all the pbs_local_dest_offset_index
 			// and pbs_local_dest_offset in 2 vectors
 			// all_offset_dest_sorted_phase1
@@ -3263,10 +3246,8 @@ void writeSam_any_dim(
 				//now we change the rank
 				// we initialize all_offset_rank_to_send constains
 				// the rank of the sorted read
-				size_t total = 0;
 				for(j = 0; j < total_num_proc; j++){
 
-					total += num_reads_per_jobs_phase1[j];
 					for (k = 0; k < num_reads_per_jobs_phase1[j]; k++){
 						all_rank_phase1_to_send[start_num_reads_per_jobs_phase1[j] + k] = j;
 						}
@@ -3713,12 +3694,6 @@ void writeSam_any_dim(
 		for(j = 1; j < pbs_local_num_read_per_job_phase2[rank]; j++){
 			assert(pbs_local_source_offset[j-1] <= pbs_local_source_offset[j]);
 			assert(pbs_local_source_offset_index[j] <= total_num_read_phase2);
-		}
-
-		//we compute a new total number of reads
-		size_t total_num_read_after_bitonic_sort = 0;
-		for (k = 0; k < dimensions; k++){
-			total_num_read_after_bitonic_sort += pbs_local_num_read_per_job_phase2[k];
 		}
 
 		// now we gather all the pbs_local_dest_offset_index
@@ -4522,7 +4497,6 @@ void writeSam_any_dim(
                 else {
 	                char *buff_tmp = char_buff_uncompressed;
                         size_t tmp10 = 0;
-                        int block_tmp = 0;
                         int count_status = 0;
                         while (tmp_size_buffer2 > 0){
          	               MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
@@ -4532,7 +4506,6 @@ void writeSam_any_dim(
                                buff_tmp += tmp_size_buffer2;
                                tmp10 += tmp_size_buffer2;
                                write_offset += tmp_size_buffer2;
-                               block_tmp++;
                                if ( (samSize - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
                                         else tmp_size_buffer2 = (samSize - tmp10);
                                 }
@@ -4833,7 +4806,6 @@ void writeSam_any_dim(
 		else {
                         uint8_t *compressed_buff_tmp = compressed_buff;
                         size_t tmp10 = 0;
-                        int block_tmp = 0;
                         int count_status = 0;
 
                         while (tmp_size_buffer2 > 0){
@@ -4846,7 +4818,6 @@ void writeSam_any_dim(
                                 compressed_buff_tmp += tmp_size_buffer2;
                                 tmp10 += tmp_size_buffer2;
                                 write_offset += tmp_size_buffer2;
-                                block_tmp++;
 
                                 if ( (compSize - tmp10) > tmp_size_buffer ) tmp_size_buffer2 = tmp_size_buffer;
                                 else tmp_size_buffer2 = (compSize - tmp10);

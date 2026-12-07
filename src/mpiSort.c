@@ -983,11 +983,8 @@ int main (int argc, char *argv[]){
 
 
 				// We compute the local_dest_offsets_sorted
-				size_t local_total_offset = 0;
-
 				for (k1 = 0; k1 <  max_num_read; k1++){
 					local_offset_dest_sorted[k1] = local_reads_sizes_sorted[k1];
-					local_total_offset += local_reads_sizes_sorted[k1];
 
 				}
 

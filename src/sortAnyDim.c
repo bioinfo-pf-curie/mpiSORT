@@ -507,12 +507,7 @@ void parallel_sort_any_dim(
 		if (split_rank == chosen_split_rank)
 			fprintf(stderr,	"rank %d :::::[SORT_ANY_DIM] Time in parallel bitonic sort  %f seconds\n", split_rank, MPI_Wtime() - time_count);
 
-		//we compute a new total number of reads
-		size_t total_num_read_after_bitonic_sort = 0;
 		int k=0;
-		for (k = 0; k < dimensions; k++){
-			total_num_read_after_bitonic_sort += pbs_local_num_read_per_job[k];
-		}
 
 		// now we gather all the pbs_local_dest_offset_index
 		// and pbs_local_dest_offset in 2 vectors
