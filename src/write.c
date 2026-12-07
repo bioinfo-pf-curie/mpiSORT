@@ -1013,7 +1013,7 @@ void writeSam(
                 for(m = 0; m < previous_local_readNum; m++) 
 			number_of_reads_by_procs_tmp[new_local_reads_dest_rank_sorted_bruck2[m]]++;
                 count6 = 0;
-                for(m = 0; m < dimensions; m++){
+                for(int m = 0; m < dimensions; m++){
                                 count6 += number_of_reads_by_procs_tmp[m];
                 }
 		assert( count6 == previous_local_readNum);
@@ -1030,7 +1030,7 @@ void writeSam(
                 );
 			
                 j=0;
-                for(m = 0; m < num_proc; m++){
+                for(int m = 0; m < num_proc; m++){
                         for(k = 0; k < number_of_reads_by_procs_tmp[m]; k++)  
 				sz_pack_by_proc[m] += read_size_2[m][k];
                         free(read_size_2[m]);
@@ -1072,7 +1072,7 @@ void writeSam(
                 int pack_number = (tmp_2 / pack_size_tmp) + 1;
                 int max_number_of_packs = 0;
                 //due to load balancing all ranks must have the same number of pack 
-                MPI_Allreduce(&pack_number, &max_number_of_packs, 1, MPI_LONG_LONG_INT, MPI_MAX, split_comm);
+                MPI_Allreduce(&pack_number, &max_number_of_packs, 1, MPI_INT, MPI_MAX, split_comm);
                 pack_number = max_number_of_packs;
                 //according to the max number we compute a new pack_size per rank
                 size_t pack_size = 0;
@@ -1084,7 +1084,14 @@ void writeSam(
                 //
 		//hold the index of each reads in data_reads_to_sort 
 		char **data_reads_to_sort      = calloc(previous_local_readNum, sizeof(char *));		
-		char **data2 = malloc(( pack_number * num_proc) * sizeof(char *));
+		if (pack_number <= 0 || num_proc <= 0 ||
+		    (size_t)pack_number > SIZE_MAX / sizeof(char *) / (size_t)num_proc) {
+			fprintf(stderr, "Invalid pack buffer count\n");
+			MPI_Abort(split_comm, 1);
+			exit(1);
+		}
+		size_t data2_count = (size_t)pack_number * (size_t)num_proc;
+		char **data2 = malloc(data2_count * sizeof(char *));
 	
 		int *data_size_to_sort          	= calloc(previous_local_readNum, sizeof(int));
 		assert(data_size_to_sort);
@@ -1232,7 +1239,7 @@ void writeSam(
 				size_t *buffs_by_procs2 = calloc( dimensions, sizeof(size_t));
 				size_t *buffs_by_procs  = calloc( dimensions, sizeof(size_t));
 
-				for(m = 0; m < num_proc; m++) number_of_reads_by_procs2[m] = 0;
+				for(int m = 0; m < num_proc; m++) number_of_reads_by_procs2[m] = 0;
 
 				for(m = 0; m < current_pack_readNum; m++)
 				{
@@ -1240,7 +1247,7 @@ void writeSam(
 					number_of_reads_by_procs2[new_local_reads_dest_rank_sorted_bruck3[m]]++;
 				}
 
-				for(m = 0; m < num_proc; m++)
+				for(int m = 0; m < num_proc; m++)
 				{
 					buffs_by_procs[(rank + m)%num_proc] = buffs_by_procs2[(rank - m + num_proc)%num_proc];
 				}
@@ -1249,7 +1256,7 @@ void writeSam(
 
 				//Allocate data and initialization
 				char **data3                            = malloc( num_proc * sizeof(char*));
-				for(m = 0; m < num_proc; m++){
+				for(int m = 0; m < num_proc; m++){
 					data3[m] = (char*)malloc(buffs_by_procs[m]*sizeof(char) +1);
 					assert(data3[m]);
 					data3[m][buffs_by_procs[m]] = 0;
@@ -1261,7 +1268,7 @@ void writeSam(
 				MPI_Datatype *oldtypes 		= malloc(current_pack_readNum * sizeof(MPI_Datatype));
 
 				MPI_Aint adress_to_write_in_data_by_element[num_proc];
-				for(i = 0; i < num_proc; i++){
+				for(int i = 0; i < num_proc; i++){
 					MPI_Get_address(data3[(rank-i+num_proc)%num_proc], &adress_to_write_in_data_by_element[(rank+i)%num_proc]);
 				}
 
@@ -1300,7 +1307,7 @@ void writeSam(
 				time_count = MPI_Wtime();
 
 				count6 = 0;
-				for(m = 0; m < dimensions; m++){
+				for(int m = 0; m < dimensions; m++){
 					count6 += number_of_reads_by_procs2[m];
 				}
 					
@@ -1322,7 +1329,7 @@ void writeSam(
 				if (rank == master_job_phase_1)
 					fprintf(stderr, "Rank %d :::::[WRITE][BRUCK PACK %d] :: Time   = %f s \n", rank, packs, MPI_Wtime() - time_count);
 	
-				for(m = 0; m < num_proc; m++)
+				for(int m = 0; m < num_proc; m++)
 				{
 					size_t buff_test  = strlen(data3[m]);
 					size_t buff_test2 = 0;
@@ -1347,7 +1354,7 @@ void writeSam(
 				j = 0;
 				//we copy contains of data3 in data2
 				size_t sz_data3 = 0;
-				for(m = 0; m < num_proc; m++){
+				for(int m = 0; m < num_proc; m++){
 					
 					data2[pack_index] = malloc( (strlen(data3[m]) + 1)*sizeof(char));
                          		data2[pack_index][strlen(data3[m])] = 0;
@@ -1534,9 +1541,14 @@ void writeSam(
                 }
                 
 		char *p1 = char_buff_uncompressed;
-		size_t q1 = 0;
+		int q1 = 0;
  
 		for(k = 0; k < previous_local_readNum; k++){
+			if (data_size_to_sort[new_offset_dest_index_phase3[k]] < 0) {
+				fprintf(stderr, "Invalid negative read size\n");
+				MPI_Abort(split_comm, 1);
+				exit(1);
+			}
 			
 			while ( q1 < data_size_to_sort[new_offset_dest_index_phase3[k]]){
 
@@ -1554,7 +1566,7 @@ void writeSam(
 		free(new_offset_dest_index_phase3);
 
 		free(data_reads_to_sort);
-		for ( k = 0; k < (num_proc * pack_number) ; k++) free(data2[k]);
+		for ( k = 0; k < data2_count; k++) free(data2[k]);
                 free(data2);
 		free(data_size_to_sort);
 	
@@ -3894,7 +3906,7 @@ void writeSam_any_dim(
         	number_of_reads_by_procs_tmp[new_rank_phase2[m]]++;
        
 	count6 = 0;
-        for(m = 0; m < num_proc; m++)
+        for(int m = 0; m < num_proc; m++)
         	count6 += number_of_reads_by_procs_tmp[m];
         
 
@@ -3915,7 +3927,7 @@ void writeSam_any_dim(
 	//fprintf(stderr, "Rank %d :::::[WRITE_ANY_DIM][PHASE 3] test1 \n");
         
         j=0;
-        for(m = 0; m < num_proc; m++){
+        for(int m = 0; m < num_proc; m++){
         	for(k = 0; k < number_of_reads_by_procs_tmp[m]; k++)
                 	sz_pack_by_proc[m] += read_size_2[m][k];
                 free(read_size_2[m]);
@@ -3957,7 +3969,7 @@ void writeSam_any_dim(
 	int pack_number = (tmp_2 / pack_size_tmp) + 1;
         int max_number_of_packs = 0;
         //due to load balancing all ranks must have the same number of pack 
-        MPI_Allreduce(&pack_number, &max_number_of_packs, 1, MPI_LONG_LONG_INT, MPI_MAX, split_comm);
+        MPI_Allreduce(&pack_number, &max_number_of_packs, 1, MPI_INT, MPI_MAX, split_comm);
         pack_number = max_number_of_packs;
         //according to the max number we compute a new pack_size per rank
         size_t pack_size = 0;
@@ -3969,7 +3981,14 @@ void writeSam_any_dim(
                 
         //hold the index of each reads in data_reads_to_sort 
         char **data_reads_to_sort      = calloc(previous_local_readNum, sizeof(char *));                
-        char **data2 = malloc(( pack_number * num_proc) * sizeof(char *));
+        if (pack_number <= 0 || num_proc <= 0 ||
+            (size_t)pack_number > SIZE_MAX / sizeof(char *) / (size_t)num_proc) {
+                fprintf(stderr, "Invalid pack buffer count\n");
+                MPI_Abort(split_comm, 1);
+                exit(1);
+        }
+        size_t data2_count = (size_t)pack_number * (size_t)num_proc;
+        char **data2 = malloc(data2_count * sizeof(char *));
         int *data_size_to_sort                  = calloc(previous_local_readNum, sizeof(int));
         assert(data_size_to_sort);
         size_t *data_offsets_to_sort            = calloc(previous_local_readNum, sizeof(size_t));
@@ -4091,7 +4110,7 @@ void writeSam_any_dim(
                         size_t *buffs_by_procs2 = calloc( num_proc, sizeof(size_t));
                         size_t *buffs_by_procs  = calloc( num_proc, sizeof(size_t));
 
-                        for(m = 0; m < num_proc; m++) number_of_reads_by_procs2[m] = 0;
+                        for(int m = 0; m < num_proc; m++) number_of_reads_by_procs2[m] = 0;
 
                         for(m = 0; m < current_pack_readNum; m++)
                         {
@@ -4099,7 +4118,7 @@ void writeSam_any_dim(
                                 number_of_reads_by_procs2[new_local_reads_dest_rank_sorted_bruck3[m]]++;
                         }
 
-                        for(m = 0; m < num_proc; m++)
+                        for(int m = 0; m < num_proc; m++)
                         	buffs_by_procs[(rank + m)%num_proc] = buffs_by_procs2[(rank - m + num_proc)%num_proc];
                                 
 
@@ -4107,7 +4126,7 @@ void writeSam_any_dim(
 
                         //Allocate data and initialization
                         char **data3                            = malloc( num_proc * sizeof(char*));
-                        for(m = 0; m < num_proc; m++){
+                        for(int m = 0; m < num_proc; m++){
                         	data3[m] = (char*)malloc(buffs_by_procs[m]*sizeof(char) +1);
                                 assert(data3[m]);
                                 data3[m][buffs_by_procs[m]] = 0;
@@ -4119,7 +4138,7 @@ void writeSam_any_dim(
                         MPI_Datatype *oldtypes          = malloc(current_pack_readNum * sizeof(MPI_Datatype));
 
                         MPI_Aint adress_to_write_in_data_by_element[num_proc];
-                        for(i = 0; i < num_proc; i++)
+                        for(int i = 0; i < num_proc; i++)
                         	MPI_Get_address(data3[(rank-i+num_proc)%num_proc], &adress_to_write_in_data_by_element[(rank+i)%num_proc]);
                                 
 
@@ -4158,7 +4177,7 @@ void writeSam_any_dim(
                         time_count = MPI_Wtime();
 
                         count6 = 0;
-                        for(m = 0; m < num_proc; m++)
+                        for(int m = 0; m < num_proc; m++)
                         	count6 += number_of_reads_by_procs2[m];
                         
                         assert( count6 == current_pack_readNum );
@@ -4180,7 +4199,7 @@ void writeSam_any_dim(
                         if (rank == master_job_phase_1)
                         	fprintf(stderr, "Rank %d :::::[WRITE_ANY_DIM][BRUCK PACK %d] :: Time   = %f s \n", rank, packs, MPI_Wtime() - time_count);
         
-                        for(m = 0; m < num_proc; m++)
+                        for(int m = 0; m < num_proc; m++)
                         {
                         	size_t buff_test  = strlen(data3[m]);
                                 size_t buff_test2 = 0;
@@ -4205,7 +4224,7 @@ void writeSam_any_dim(
                         j = 0;
                         //we copy contains of data3 in data2
                         size_t sz_data3 = 0;
-                        for(m = 0; m < num_proc; m++){
+                        for(int m = 0; m < num_proc; m++){
                                         
                         	data2[pack_index] = malloc( (strlen(data3[m]) + 1)*sizeof(char));
                                 data2[pack_index][strlen(data3[m])] = 0;
@@ -4383,9 +4402,14 @@ void writeSam_any_dim(
         }
                 
         char *p1 = char_buff_uncompressed;
-        size_t q1 = 0;
+        int q1 = 0;
  
         for(k = 0; k < previous_local_readNum; k++){
+        	if (data_size_to_sort[new_offset_dest_index_phase3[k]] < 0) {
+        		fprintf(stderr, "Invalid negative read size\n");
+        		MPI_Abort(split_comm, 1);
+        		exit(1);
+        	}
         	while ( q1 < data_size_to_sort[new_offset_dest_index_phase3[k]]){
 	                *p1++ = *data_reads_to_sort[new_offset_dest_index_phase3[k]]++;
                          q1++;
@@ -4400,7 +4424,7 @@ void writeSam_any_dim(
         free(new_offset_dest_index_phase3);
 
         free(data_reads_to_sort);
-        for ( k = 0; k < (num_proc * pack_number) ; k++) free(data2[k]);
+        for ( k = 0; k < data2_count; k++) free(data2[k]);
         free(data2);
         free(data_size_to_sort);
         
