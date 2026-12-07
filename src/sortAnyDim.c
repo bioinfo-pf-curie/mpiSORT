@@ -267,7 +267,7 @@ void parallel_sort_any_dim(
 
 		MPI_Status status;
 		//we copy the first elements in
-		int k=0;
+		size_t k=0;
 		size_t st = start_num_reads_per_jobs[chosen_split_rank];
 		for (k = 0; k < num_reads_per_jobs[chosen_split_rank]; k++){
 			all_reads_rank[st] 			= local_reads_rank_sorted[k];
@@ -433,7 +433,7 @@ void parallel_sort_any_dim(
 		else {
 			//first we copy the data from the master job
 			size_t ind = pbs_start_num_coordinates_per_jobs[chosen_split_rank];
-			int k = 0;
+			size_t k = 0;
 
 			for (k = 0; k < pbs_local_num_read_per_job[chosen_split_rank]; k++){
 				pbs_local_reads_coordinates[k] = all_reads_coordinates[ind];
