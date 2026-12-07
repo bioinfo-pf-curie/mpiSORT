@@ -60,3 +60,9 @@ discordant pairs, one or both mates unmapped, and supplementary alignments.
 It checks record preservation and output classification in SAM and BGZF,
 with and without `-u`. Run it alone with `make -C tests paired-edge-cases`;
 it accepts `RANKS` and the executable, timeout, and retention options above.
+
+The single-end test covers mapped reads on two chromosomes and unmapped reads
+in coordinate and name modes, with SAM and BGZF output. It checks record
+preservation, output classification, and coordinate ordering. Run it alone
+with `make -C tests single-end`; it accepts `RANKS` and the executable,
+timeout, and retention options above.

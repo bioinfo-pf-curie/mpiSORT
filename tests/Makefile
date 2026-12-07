@@ -10,9 +10,9 @@ REPEATS ?= 2
 TIMEOUT ?= 300
 KEEP ?= 0
 
-.PHONY: test reproducibility stability bgzf-short-header paired-edge-cases
+.PHONY: test reproducibility stability bgzf-short-header paired-edge-cases single-end
 
-test: reproducibility stability bgzf-short-header paired-edge-cases
+test: reproducibility stability bgzf-short-header paired-edge-cases single-end
 
 reproducibility:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
@@ -34,3 +34,8 @@ paired-edge-cases:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
 	  RANKS="$(RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
 	  bash "$(ROOT)/tests/paired-edge-cases.sh"
+
+single-end:
+	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
+	  RANKS="$(RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
+	  bash "$(ROOT)/tests/single-end.sh"
