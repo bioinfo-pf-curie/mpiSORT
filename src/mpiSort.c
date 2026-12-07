@@ -1073,7 +1073,7 @@ int main (int argc, char *argv[]){
 
 				// we compute the new rank for
 				// the reads sorted by offset destination
-				size_t h = 0;
+				int h = 0;
 
 
 				for(j = 0; j < max_num_read; j++) {
@@ -1242,8 +1242,8 @@ int main (int argc, char *argv[]){
 				}
 
 				size_t count6 = 0;
-				for(m = 0; m < dimensions; m++){
-					count6 += number_of_reads_by_procs[m];
+				for(int process = 0; process < dimensions; process++){
+					count6 += number_of_reads_by_procs[process];
 				}
 
 				assert( count6 == num_read_for_bruck );
@@ -1321,7 +1321,7 @@ int main (int argc, char *argv[]){
 				j=0;
 				size_t k = 0;
 
-				for(m = 0; m < num_proc; m++)
+				for(int m = 0; m < num_proc; m++)
 				{
 					for(k = 0; k < number_of_reads_by_procs[m]; k++)
 					{

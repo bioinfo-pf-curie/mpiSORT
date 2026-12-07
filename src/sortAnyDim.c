@@ -277,7 +277,7 @@ void parallel_sort_any_dim(
 			st++;
 		}
 
-		for(j = 0; j < split_size; j++){
+		for(int j = 0; j < split_size; j++){
 			if(j != chosen_split_rank){
 
 				// first we care for ranks
@@ -376,7 +376,7 @@ void parallel_sort_any_dim(
 
 	// each job create a vector with with the length
 	// of the offset vector for each job in [0, dimension[
-	for (j = 0; j < dimensions ; j++){
+	for (int j = 0; j < dimensions ; j++){
 		// we add pbs_num_coordinates_to_recieve_left
 		// because we want the vector to have the size size
 		pbs_local_num_read_per_job[j] = pbs_num_coordinates_to_recieve + pbs_num_coordinates_to_recieve_left;
@@ -441,7 +441,7 @@ void parallel_sort_any_dim(
 				ind++;
 			}
 
-			for(j = 0; j < dimensions; j++){
+			for(int j = 0; j < dimensions; j++){
 
 				if (j != chosen_split_rank){
 
@@ -675,7 +675,7 @@ void parallel_sort_any_dim(
 			ind++;
 		}
 
-		for(j = 0; j < split_size; j++){
+		for(int j = 0; j < split_size; j++){
 
 			if (j != chosen_split_rank){
 				//fprintf(stderr, "%d ::::: [send_size_t_master_to_all] rank %d send %zu to %d from %zu\n",
