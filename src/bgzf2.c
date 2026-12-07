@@ -447,7 +447,7 @@ static void cache_block(BGZF2 *fp, int size)
 	cache_t *p;
 	khash_t(cache) *h = (khash_t(cache)*)fp->cache;
 	if (MAX_BLOCK_SIZE >= fp->cache_size) return;
-	if ((kh_size(h) + 1) * MAX_BLOCK_SIZE > fp->cache_size) {
+	if (kh_size(h) >= (unsigned int)(fp->cache_size / MAX_BLOCK_SIZE)) {
 		/* A better way would be to remove the oldest block in the
 		 * cache, but here we remove a random one for simplicity. This
 		 * should not have a big impact on performance. */
@@ -486,7 +486,7 @@ bgzf2_read_block(BGZF2* fp)
         return 0;
     }
 	size = count;
-    if (count != sizeof(header)) {
+    if (count != (int)sizeof(header)) {
         report_error(fp, "read failed");
         return -1;
     }

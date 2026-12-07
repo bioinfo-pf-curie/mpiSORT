@@ -1671,7 +1671,7 @@ void writeSam(
                                 	MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
                                 	MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
                                         MPI_Get_count(&status, MPI_CHAR, &count_status);
-                                        assert(count_status == tmp_size_buffer2);
+                                        assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
                                         buff_tmp += tmp_size_buffer2;
                                         tmp10 += tmp_size_buffer2;
                                         write_offset += tmp_size_buffer2;
@@ -2024,7 +2024,7 @@ void writeSam(
 					MPI_File_write(out, compressed_buff_tmp, tmp_size_buffer2, MPI_BYTE, &status);
 
 					MPI_Get_count(&status, MPI_BYTE, &count_status);
-					assert(count_status == tmp_size_buffer2);
+					assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
 					compressed_buff_tmp += tmp_size_buffer2;
 					tmp10 += tmp_size_buffer2;
 					write_offset += tmp_size_buffer2;
@@ -2335,7 +2335,7 @@ void writeSam_discordant_and_unmapped(
 				MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
 		        	MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
 		        	MPI_Get_count(&status, MPI_CHAR, &count_status);
-		        	assert(count_status == tmp_size_buffer2);
+		        	assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
 		        	buff_tmp += tmp_size_buffer2;
 		        	tmp10 += tmp_size_buffer2;
 		        	write_offset += tmp_size_buffer2;
@@ -2628,7 +2628,7 @@ void writeSam_discordant_and_unmapped(
 	        		MPI_File_set_view(out, write_offset, MPI_BYTE, MPI_BYTE, "native", finfo);
 	        		MPI_File_write(out, compressed_buff_tmp, tmp_size_buffer2, MPI_BYTE, &status);
 	        		MPI_Get_count(&status, MPI_BYTE, &count_status);
-	        		assert(count_status == tmp_size_buffer2);
+	        		assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
 	        		compressed_buff_tmp += tmp_size_buffer2;
 				tmp10 += tmp_size_buffer2;
 	        		write_offset += tmp_size_buffer2;
@@ -4502,7 +4502,7 @@ void writeSam_any_dim(
          	               MPI_File_set_view(out, write_offset, MPI_CHAR, MPI_CHAR, "native", finfo);
                                MPI_File_write(out, buff_tmp, tmp_size_buffer2, MPI_CHAR, &status);
                                MPI_Get_count(&status, MPI_CHAR, &count_status);
-                               assert(count_status == tmp_size_buffer2);
+                               assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
                                buff_tmp += tmp_size_buffer2;
                                tmp10 += tmp_size_buffer2;
                                write_offset += tmp_size_buffer2;
@@ -4814,7 +4814,7 @@ void writeSam_any_dim(
                                 MPI_File_write(out, compressed_buff_tmp, tmp_size_buffer2, MPI_BYTE, &status);
 
                                 MPI_Get_count(&status, MPI_BYTE, &count_status);
-                                assert(count_status == tmp_size_buffer2);
+                                assert(count_status >= 0 && (size_t)count_status == tmp_size_buffer2);
                                 compressed_buff_tmp += tmp_size_buffer2;
                                 tmp10 += tmp_size_buffer2;
                                 write_offset += tmp_size_buffer2;
