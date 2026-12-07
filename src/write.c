@@ -231,7 +231,7 @@ void bruck_reads(int rank, int num_proc, size_t * buffs_by_procs, char** data2)
 
 		send_total = get_send_size(rank, num_proc, buffs_by_procs, &send_size_by_proc, count, k);
 		MPI_Pack_size(1, dt_send, comm, &packsize);
-		assert(packsize == send_total);
+		assert(packsize >= 0 && (size_t)packsize == send_total);
 
 		MPI_Type_commit(&dt_send);
 
@@ -360,7 +360,8 @@ void bruck_offsets(int rank, int num_proc, int local_readNum, size_t* number_of_
 				&send_size_by_proc, count, k);
 
 		MPI_Pack_size(1, dt_send, comm, &packsize);
-		assert(packsize == (8 * send_total));
+		assert(packsize >= 0 && packsize % 8 == 0 &&
+		       (size_t)(packsize / 8) == send_total);
 
 		MPI_Sendrecv(send_size_by_proc, count, MPI_LONG_LONG_INT, srank, 0,
 				recv_size_by_proc, count, MPI_LONG_LONG_INT,
@@ -395,11 +396,6 @@ void bruck_offsets(int rank, int num_proc, int local_readNum, size_t* number_of_
 
 		}
 
-		for (m = 0; m < count; m++){
-			for (j = 0; j< number_of_reads_by_procs[recv_index[m]]; j++){
-				//assert(data_offsets[recv_index[m]][j] != 0);
-			}
-		}
 		MPI_Type_free(&dt_send);
 		count = 0;
 
@@ -430,9 +426,9 @@ void bruck_size(int rank, int num_proc, size_t local_readNum, size_t* number_of_
 		number_of_reads_by_procs[m] = 0;
 	}
 
-	for(m = 0; m < local_readNum; m++)
+	for(size_t read_index = 0; read_index < local_readNum; read_index++)
 	{
-		number_of_reads_by_procs[new_rank[m]]++;
+		number_of_reads_by_procs[new_rank[read_index]]++;
 	}
 
 	int **data_size2 = malloc(sizeof(int *)*num_proc);
@@ -446,11 +442,11 @@ void bruck_size(int rank, int num_proc, size_t local_readNum, size_t* number_of_
 	size_t *read_by_proc = calloc(num_proc, sizeof(size_t));
 
 	//we give values data_offsets
-	for(m = 0; m < local_readNum; m++){
+	for(size_t read_index = 0; read_index < local_readNum; read_index++){
 
 		// Phase one of bruck shift of the (rank+i)%size and (rank-i+size)%size
-		data_size2[new_rank[m]][read_by_proc[new_rank[m]]] = new_size[m];
-		read_by_proc[new_rank[m]]++;
+		data_size2[new_rank[read_index]][read_by_proc[new_rank[read_index]]] = new_size[read_index];
+		read_by_proc[new_rank[read_index]]++;
 	}
 
 	for (j = 0; j < num_proc; j++){

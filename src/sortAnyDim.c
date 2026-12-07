@@ -574,8 +574,8 @@ void parallel_sort_any_dim(
 
 		//now we verify that all_reads_coordinates_sorted is sorted
 		if (split_rank == chosen_split_rank){
-			for (k = 1; k < total_num_read ; k++){
-				assert(all_reads_coordinates_sorted[k-1] <= all_reads_coordinates_sorted[k]);
+			for (size_t read_index = 1; read_index < total_num_read; read_index++){
+				assert(all_reads_coordinates_sorted[read_index-1] <= all_reads_coordinates_sorted[read_index]);
 			}
 		}
 		if (split_rank == chosen_split_rank)
