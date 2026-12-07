@@ -827,7 +827,7 @@ void writeSam(
 		}
 
 		size_t count6 = 0;
-		for(m = 0; m < dimensions; m++){
+		for(int m = 0; m < dimensions; m++){
 				count6 += number_of_reads_by_procs[m];
 		}
 		assert( count6 == num_read_for_bruck );
@@ -895,7 +895,7 @@ void writeSam(
 		 */
 
 		j=0;
-		for(m = 0; m < num_proc; m++)
+		for(int m = 0; m < num_proc; m++)
 		{
 			for(k = 0; k < number_of_reads_by_procs[m]; k++)
 			{
@@ -2896,11 +2896,11 @@ void writeSam_any_dim(
 
 			start_num_reads_per_jobs_phase1[0] = 0;
 
-			for (k = 1; k < (total_num_proc +1); k++){
+			for (int k = 1; k <= total_num_proc; k++){
 				start_num_reads_per_jobs_phase1[k] = num_reads_per_jobs_phase1[k-1];
 			}
 
-			for (k = 1; k < total_num_proc; k++){
+			for (int k = 1; k < total_num_proc; k++){
 				size_t tmp 							= start_num_reads_per_jobs_phase1[k - 1];
 				size_t tmp2 						= start_num_reads_per_jobs_phase1[k];
 				start_num_reads_per_jobs_phase1[k] 	= tmp + tmp2;
@@ -2911,7 +2911,7 @@ void writeSam_any_dim(
 
 			MPI_Status status;
 			//we copy the first elements in
-			int k=0;
+			size_t k=0;
 			size_t st = start_num_reads_per_jobs_phase1[master_job_phase_1];
 
 			for (k = 0; k < num_reads_per_jobs_phase1[master_job_phase_1]; k++){
@@ -2923,7 +2923,7 @@ void writeSam_any_dim(
 				st++;
 			}
 
-			for(j = 0; j < total_num_proc; j++){
+			for(int j = 0; j < total_num_proc; j++){
 
 				if(j != master_job_phase_2){
 
@@ -3447,11 +3447,11 @@ void writeSam_any_dim(
 
 		start_num_reads_per_jobs_phase2[0] = 0;
 
-		for (k = 1; k < (total_num_proc +1); k++){
+		for (int k = 1; k <= total_num_proc; k++){
 			start_num_reads_per_jobs_phase2[k] = num_reads_per_jobs_phase2[k-1];
 		}
 
-		for (k = 1; k < total_num_proc; k++){
+		for (int k = 1; k < total_num_proc; k++){
 			size_t tmp 	= start_num_reads_per_jobs_phase2[k - 1];
 			size_t tmp2 = start_num_reads_per_jobs_phase2[k];
 			start_num_reads_per_jobs_phase2[k] = tmp + tmp2;
@@ -3468,7 +3468,7 @@ void writeSam_any_dim(
 
 		MPI_Status status;
 		//we copy the first elements in
-		int k=0;
+		size_t k=0;
 		size_t st = start_num_reads_per_jobs_phase2[master_job_phase_2];
 
 		for (k = 0; k < num_reads_per_jobs[master_job_phase_2]; k++){
@@ -3480,7 +3480,7 @@ void writeSam_any_dim(
 			st++;
 		}
 
-		for(j = 0; j < total_num_proc; j++){
+		for(int j = 0; j < total_num_proc; j++){
 
 			if(j != master_job_phase_2){
 
