@@ -74,7 +74,7 @@ void create_read_dt(int rank, int num_proc, int *ranks, int* buffs, char** data,
 
  	//double time_count = MPI_Wtime();
  	//Set all classic datatype values
- 	for(i = 0; i < readNum; i++){
+ 	for(size_t read_index = 0; read_index < readNum; read_index++){
  		/*  !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! TRICKY PART !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
  		 * Basically what we say here is that the i(th) item that we are going to read goes to the data row corresponding to it's destination rank
  		 *
@@ -100,11 +100,11 @@ void create_read_dt(int rank, int num_proc, int *ranks, int* buffs, char** data,
  		 */
  		//Set indices
  		//ranks[i] tell the position in adresse to write by elements
- 		indices[i] = adress_to_write_in_data_by_element[ranks[i]];
+ 		indices[read_index] = adress_to_write_in_data_by_element[ranks[read_index]];
 
  		//printf("num_proc %d - %d/%d     /    indices: %p   /   buffs: %d    /    ranks: %d\n", size, i, readNum, indices[i], buffs[i], ranks[i]);
  		//Increment position to write for ranks[i]
- 		adress_to_write_in_data_by_element[ranks[i]] += buffs[i];
+ 		adress_to_write_in_data_by_element[ranks[read_index]] += buffs[read_index];
 
  		/*
  		if (rank == 1 ){
@@ -113,15 +113,15 @@ void create_read_dt(int rank, int num_proc, int *ranks, int* buffs, char** data,
  		}
  		*/
  		//Set blocklens
- 		blocklens[i] = buffs[i];
+ 		blocklens[read_index] = buffs[read_index];
 
  		//Set oldtype
- 		oldtypes[i] = MPI_CHAR;
+ 		oldtypes[read_index] = MPI_CHAR;
  	}
 
 
- 	for(i = 0; i < readNum; i++){
- 		assert (indices[i] != (MPI_Aint)NULL);
+ 	for(size_t read_index = 0; read_index < readNum; read_index++){
+ 		assert (indices[read_index] != (MPI_Aint)NULL);
  	}
 
 
@@ -162,7 +162,6 @@ int create_send_datatype_for_size(int rank, int size, size_t *num_reads_by_procs
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -171,7 +170,6 @@ int create_send_datatype_for_size(int rank, int size, size_t *num_reads_by_procs
 			indices[j] = (MPI_Aint)dest_size[(i+rank)%size];
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)(num_reads_by_procs[(i+rank)%size]);
-			total += blocklens[j];
 			oldtypes[j] = MPI_INT;
 
 			j++;
@@ -225,7 +223,6 @@ int create_send_datatype_for_offsets(int rank, int size, size_t *num_reads_by_pr
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -234,7 +231,6 @@ int create_send_datatype_for_offsets(int rank, int size, size_t *num_reads_by_pr
 			//indices[j] = dest_offsets[(i+rank)%size];
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)(num_reads_by_procs[(i+rank)%size]);
-			total += blocklens[j];
 			oldtypes[j] = MPI_LONG_LONG_INT;
 
 			j++;
@@ -288,7 +284,6 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 		i++;
 	}
 
-	size_t total=0;
 	j = 0;
 	for(i = 0; i<size; i++)
 	{
@@ -296,7 +291,6 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 			MPI_Get_address(data[(i+rank)%size], &indices[j]);
 			(*recv_index)[j] = (i+rank)%size;
 			blocklens[j] = (int)buffs[(i+rank)%size];
-			total += blocklens[j];
 			oldtypes[j] = MPI_CHAR;
 
 			j++;
@@ -313,6 +307,7 @@ int create_send_datatype_for_reads(int rank, int size, size_t *buffs, char** dat
 
 size_t get_send_size(int rank, int size, size_t* buffs, size_t** send_size, int count, int k)
 {
+	(void)count;
 	int i, j;
 
 	int *stride = (int *)calloc(k*2, sizeof(int));
@@ -353,7 +348,8 @@ void send_size_t_all_to_master(int rank, int num_proc, int master, size_t size, 
 		size_t *start_size_per_job, size_t *all_data, size_t *data)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 	if (rank == master){
 		//we copy element for rank master_2
 		size_t st = start_size_per_job[master];
@@ -388,7 +384,8 @@ void send_size_t_all_to_master_bitonic(int rank, int num_proc, int master, size_
 		size_t *start_size_per_job, size_t *all_data, size_t *data, size_t start_index)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 
 	if (rank == master){
 		// we copy element for rank master_2
@@ -426,7 +423,8 @@ void send_size_t_all_to_master_bitonic_V2(int rank, int num_proc, int master, si
 		size_t *start_size_per_job, size_t *all_data, size_t *data, size_t start_index)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 
 	if (rank == master){
 		// we copy element for rank master_2
@@ -476,7 +474,8 @@ void send_size_t_master_to_all(int rank, int num_proc, int master, size_t size, 
 		size_t *start_size_per_job, size_t *all_data, size_t *data)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 	if (rank != master){
 		//fprintf(stderr, "%d ::::: [send_size_t_master_to_all] rank %d recv %zu from %d \n",rank, rank, size, master);
 
@@ -509,7 +508,8 @@ void send_size_t_master_to_all(int rank, int num_proc, int master, size_t size, 
 void send_int_all_to_master(int rank, int num_proc, int master, size_t size, size_t *size_per_jobs, size_t *start_size_per_job, int *all_data, int *data)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 	if (rank == master){
 		//we copy element for rank master_2
 		size_t st = start_size_per_job[master];
@@ -543,7 +543,8 @@ void send_int_all_to_master(int rank, int num_proc, int master, size_t size, siz
 void send_int_master_to_all(int rank, int num_proc, int master, size_t size, size_t *size_per_jobs, size_t *start_size_per_job, int *all_data, int *data)
 {
 	MPI_Status status;
-	int j, k;
+	int j;
+	size_t k;
 
 	if (rank != master){
 		MPI_Recv(data, size, MPI_INT, master, 0, COMM_WORLD, &status);

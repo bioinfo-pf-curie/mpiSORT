@@ -147,14 +147,12 @@ int main (int argc, char *argv[]){
 	Read **reads;
 
 	double time_count;
-	double time_count1;
 	int g_rank, g_size;
 	MPI_Comm split_comm; //used to split communication when jobs have no reads to sort
 	int split_rank, split_size; //after split communication we update the rank and the size
-	double tic, toc;
+	double toc;
 	int compression_level;
 	int merge;
-	size_t fsiz, lsiz, loff;
 	const char *sort_name;
         char *chr_name_u; //use is case of uniq chromosom. Must be the name of the chromosom, it gives also the name of output file 
 	MPI_Info finfo;
@@ -462,11 +460,8 @@ int main (int argc, char *argv[]){
 	input_file_size = (long long)fileSize;
 
 	/* Get chunk offset and size */
-	fsiz = input_file_size;
-	lsiz = fsiz / num_proc;
-	loff = rank * lsiz;
 
-	tic = MPI_Wtime();
+	(void)MPI_Wtime();
 
 	headerSize = unmappedSize = discordantSize = strlen(header);
 
@@ -475,7 +470,6 @@ int main (int argc, char *argv[]){
 	init_goff(mpi_filed,orig_hsiz,input_file_size,num_proc,rank,goff);
 
 	//We calculate the size to read for each process
-	lsiz = goff[rank+1]-goff[rank];
 	//NOW WE WILL PARSE
 	size_t j=0;
 	size_t poffset = goff[rank]; //Current offset in file sam
@@ -499,7 +493,6 @@ int main (int argc, char *argv[]){
 	char *local_data =(char*)malloc(((goff[rank+1]-poffset)+1)*sizeof(char));
 	size_t size_tmp= goff[rank+1]-poffset;
 	local_data[goff[rank+1]-poffset] = 0;
-	char *q=local_data;
 
 	char *local_data_p1 = local_data;
 	char *local_data_p2 = local_data;
@@ -512,8 +505,6 @@ int main (int argc, char *argv[]){
 	//We read the file sam and parse
 	int print = 0;	
 	size_t local_offset = 0;
-	double toc_read = 0;
-	double toc_comp = 0;
 	while(poffset < goff[rank+1]){
 
 		size_to_read = 0;
@@ -526,7 +517,7 @@ int main (int argc, char *argv[]){
 		}
 
 		if (!size_to_read) break;
-		toc_read =  MPI_Wtime();
+		(void)MPI_Wtime();
 		MPI_File_read_at(mpi_filed, (MPI_Offset)poffset, local_data_p1, size_to_read, MPI_CHAR, MPI_STATUS_IGNORE);
 		//we look where is the last line read for updating next poffset
 		local_data_p2 = local_data_p1 + size_to_read - 1;
@@ -541,7 +532,7 @@ int main (int argc, char *argv[]){
 		offset_last_line = size_to_read - extra_char;
 		//Now we parse Read in local_data
 		if (paired == 1 && uniq_chr == 0) parser_paired(local_data_p3, size_to_read - extra_char, rank, poffset, threshold, nbchr, &readNumberByChr, chrNames, &reads, &ref_htbl);
-		toc_comp =  MPI_Wtime();
+		(void)MPI_Wtime();
 		if (paired == 1 && uniq_chr == 1) return_parse = parser_paired_uniq(local_data_p3, size_to_read - extra_char, rank, poffset, threshold, nbchr, &readNumberByChr, chrNames, &reads, print);
 		if (paired == 0) parser_single(local_data_p3, size_to_read - extra_char, rank, poffset, threshold, nbchr, &readNumberByChr, chrNames, &reads, &ref_htbl);
 		assert(return_parse == 0);
@@ -574,12 +565,11 @@ int main (int argc, char *argv[]){
 		reads[i]->next = NULL;
 		reads[i] = anchor[i];
 	}
-	free(anchor);
 
 	//We count how many reads we found
 	size_t nb_reads_total =0,nb_reads_global =0;
-	for(j=0;j<nbchr;j++){
-		nb_reads_total+=readNumberByChr[j];
+	for (int chr_index = 0; chr_index < nbchr; chr_index++) {
+		nb_reads_total += readNumberByChr[chr_index];
 	}
 
 	MPI_Allreduce(&nb_reads_total, &nb_reads_global, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
@@ -975,7 +965,6 @@ int main (int argc, char *argv[]){
 					fprintf(stderr,	"rank %d :::::[MPISORT][BITONIC 2] time spent = %f s\n",
 											split_rank, MPI_Wtime() - time_count);
 				size_t k1;
-				size_t tmp2 = 0;
 				for (k1 = 1; k1 < max_num_read; k1++){
 					assert(local_reads_coordinates_sorted[k1-1] <= local_reads_coordinates_sorted[k1]);
 					local_dest_rank_sorted[k1]= split_rank;
@@ -994,11 +983,8 @@ int main (int argc, char *argv[]){
 
 
 				// We compute the local_dest_offsets_sorted
-				size_t local_total_offset = 0;
-
 				for (k1 = 0; k1 <  max_num_read; k1++){
 					local_offset_dest_sorted[k1] = local_reads_sizes_sorted[k1];
-					local_total_offset += local_reads_sizes_sorted[k1];
 
 				}
 
@@ -1012,7 +998,6 @@ int main (int argc, char *argv[]){
 
 
 				//number of block to send
-				int blocksize = 1;
 
 				MPI_Offset *y  = calloc(split_size, sizeof(MPI_Offset));
 				MPI_Offset *y2 = calloc(split_size + 1, sizeof(MPI_Offset));
@@ -1022,14 +1007,14 @@ int main (int argc, char *argv[]){
 				MPI_Gather(&last_local_offset, 1, MPI_LONG_LONG_INT, y, 1, MPI_LONG_LONG_INT, 0, split_comm);
 
 				if (split_rank ==0){
-					for (k1 = 1; k1 < (split_size + 1); k1++) {
-						y2[k1] = y[k1-1];
+					for (int rank_index = 1; rank_index <= split_size; rank_index++) {
+						y2[rank_index] = y[rank_index - 1];
 					}
 				}
 
 				if (split_rank ==0){
-					for (k1 = 1; k1 < (split_size +1); k1++) {
-						y2[k1] = y2[k1-1] + y2[k1];
+					for (int rank_index = 1; rank_index <= split_size; rank_index++) {
+						y2[rank_index] = y2[rank_index - 1] + y2[rank_index];
 					}
 				}
 
@@ -1086,19 +1071,17 @@ int main (int argc, char *argv[]){
 				//we need the number of zeros we add for the padding
 				size_t N0 = max_num_read*dimensions - total_num_read;
 
-				int new_rank = 0;
-				int previous_rank = 0;
 				// we compute the new rank for
 				// the reads sorted by offset destination
-				size_t h = 0;
+				int h = 0;
 
 
-				pos_ref0 = max_num_read*split_rank - N0;
 				for(j = 0; j < max_num_read; j++) {
 					if ( local_reads_sizes_sorted[j] != 0){
 						int new_rank = chosen_split_rank;
-						pos_ref0 = (max_num_read*split_rank +j) - N0;
-						if (pos_ref0 >= 0) {
+						size_t padded_index = max_num_read * split_rank + j;
+						if (padded_index >= N0) {
+							pos_ref0 = padded_index - N0;
 							size_t tmp2 = 0;
 							for (h = 0; h < dimensions; h++){
 								tmp2 += previous_num_reads_per_job[h];
@@ -1107,7 +1090,6 @@ int main (int argc, char *argv[]){
 									break;
 									}
 								}
-							previous_rank = local_dest_rank_sorted[j];
 							local_dest_rank_sorted[j] = new_rank;
 						}
 					}
@@ -1260,8 +1242,8 @@ int main (int argc, char *argv[]){
 				}
 
 				size_t count6 = 0;
-				for(m = 0; m < dimensions; m++){
-					count6 += number_of_reads_by_procs[m];
+				for(int process = 0; process < dimensions; process++){
+					count6 += number_of_reads_by_procs[process];
 				}
 
 				assert( count6 == num_read_for_bruck );
@@ -1339,7 +1321,7 @@ int main (int argc, char *argv[]){
 				j=0;
 				size_t k = 0;
 
-				for(m = 0; m < num_proc; m++)
+				for(int m = 0; m < num_proc; m++)
 				{
 					for(k = 0; k < number_of_reads_by_procs[m]; k++)
 					{
@@ -1736,7 +1718,7 @@ int main (int argc, char *argv[]){
 					}
 
 				}
-				while( reads[nbchr-s]->next != NULL){
+				while( reads[nbchr-s] != NULL){
 						Read *tmp_chr = reads[nbchr-s];
 						reads[nbchr-s] = reads[nbchr-s]->next;
 						free(tmp_chr);
@@ -1784,8 +1766,10 @@ int main (int argc, char *argv[]){
 	
 	for(i = 0; i < nbchr; i++){
 		free(chrNames[i]);
+		free(anchor[i]);
 	}
 
+	free(anchor);
 	free(reads); //ok
 	free(readNumberByChr); //ok
 

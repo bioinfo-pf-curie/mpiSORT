@@ -261,13 +261,13 @@ void parallel_sort_any_dim(
 	 * in all_vector_
 	 */
 	double time_count  = MPI_Wtime();
-	double time_count1 = MPI_Wtime();
+	(void)MPI_Wtime();
 
 	if (split_rank ==chosen_split_rank){
 
 		MPI_Status status;
 		//we copy the first elements in
-		int k=0;
+		size_t k=0;
 		size_t st = start_num_reads_per_jobs[chosen_split_rank];
 		for (k = 0; k < num_reads_per_jobs[chosen_split_rank]; k++){
 			all_reads_rank[st] 			= local_reads_rank_sorted[k];
@@ -277,7 +277,7 @@ void parallel_sort_any_dim(
 			st++;
 		}
 
-		for(j = 0; j < split_size; j++){
+		for(int j = 0; j < split_size; j++){
 			if(j != chosen_split_rank){
 
 				// first we care for ranks
@@ -376,7 +376,7 @@ void parallel_sort_any_dim(
 
 	// each job create a vector with with the length
 	// of the offset vector for each job in [0, dimension[
-	for (j = 0; j < dimensions ; j++){
+	for (int j = 0; j < dimensions ; j++){
 		// we add pbs_num_coordinates_to_recieve_left
 		// because we want the vector to have the size size
 		pbs_local_num_read_per_job[j] = pbs_num_coordinates_to_recieve + pbs_num_coordinates_to_recieve_left;
@@ -433,7 +433,7 @@ void parallel_sort_any_dim(
 		else {
 			//first we copy the data from the master job
 			size_t ind = pbs_start_num_coordinates_per_jobs[chosen_split_rank];
-			int k = 0;
+			size_t k = 0;
 
 			for (k = 0; k < pbs_local_num_read_per_job[chosen_split_rank]; k++){
 				pbs_local_reads_coordinates[k] = all_reads_coordinates[ind];
@@ -441,7 +441,7 @@ void parallel_sort_any_dim(
 				ind++;
 			}
 
-			for(j = 0; j < dimensions; j++){
+			for(int j = 0; j < dimensions; j++){
 
 				if (j != chosen_split_rank){
 
@@ -507,12 +507,7 @@ void parallel_sort_any_dim(
 		if (split_rank == chosen_split_rank)
 			fprintf(stderr,	"rank %d :::::[SORT_ANY_DIM] Time in parallel bitonic sort  %f seconds\n", split_rank, MPI_Wtime() - time_count);
 
-		//we compute a new total number of reads
-		size_t total_num_read_after_bitonic_sort = 0;
 		int k=0;
-		for (k = 0; k < dimensions; k++){
-			total_num_read_after_bitonic_sort += pbs_local_num_read_per_job[k];
-		}
 
 		// now we gather all the pbs_local_dest_offset_index
 		// and pbs_local_dest_offset in 2 vectors
@@ -579,8 +574,8 @@ void parallel_sort_any_dim(
 
 		//now we verify that all_reads_coordinates_sorted is sorted
 		if (split_rank == chosen_split_rank){
-			for (k = 1; k < total_num_read ; k++){
-				assert(all_reads_coordinates_sorted[k-1] <= all_reads_coordinates_sorted[k]);
+			for (size_t read_index = 1; read_index < total_num_read; read_index++){
+				assert(all_reads_coordinates_sorted[read_index-1] <= all_reads_coordinates_sorted[read_index]);
 			}
 		}
 		if (split_rank == chosen_split_rank)
@@ -680,7 +675,7 @@ void parallel_sort_any_dim(
 			ind++;
 		}
 
-		for(j = 0; j < split_size; j++){
+		for(int j = 0; j < split_size; j++){
 
 			if (j != chosen_split_rank){
 				//fprintf(stderr, "%d ::::: [send_size_t_master_to_all] rank %d send %zu to %d from %zu\n",

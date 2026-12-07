@@ -55,7 +55,8 @@ unsigned int hashpjw(const void *key){
         unsigned int tmp;
 
         val = (val << 4) + (*ptr);
-        if (tmp = val & 0xf0000000){
+        tmp = val & 0xf0000000;
+        if (tmp != 0){
                 val = val ^ (tmp >> 24);
                 val = val ^ tmp;
             }
@@ -101,9 +102,7 @@ void chtbl_destroy(CHTbl *htbl) {
 
 int chtbl_insert(CHTbl *htbl, const void *data, int index) {
 
-    void *temp;
-    int bucket, retval;
-    temp = (void *)data;
+    int bucket;
     Elmt    *element;
     bucket = htbl->h(data) % htbl->buckets;
     element = &htbl->elements[bucket]; 
@@ -120,14 +119,13 @@ int chtbl_insert(CHTbl *htbl, const void *data, int index) {
     }    
     htbl->size++;
 
-    return retval;
+    return 0;
 }
 
 int chtbl_lookup(const CHTbl *htbl, char *data) {
 
     Elmt    *element;
     int bucket;
-    int index;
     bucket = htbl->h(data) % htbl->buckets;
     element = &htbl->elements[bucket];
     if ( element->index != -1 ){
