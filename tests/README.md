@@ -55,6 +55,15 @@ decompression and record preservation. Run it alone with
 `make -C tests bgzf-short-header`; it accepts `RANKS` and the executable,
 timeout, and retention options above.
 
+The quality and merge test checks `-q 0` and `-q 30` on single-end and
+paired-end inputs, compares merged SAM records with separate outputs, and
+checks mapped records' coordinate order. It also checks the current behavior
+that fully unmapped records bypass the quality filter. A merged paired-end
+file can contain one-mate-unmapped records within a chromosome section, so
+this is not a strict whole-file SAM coordinate-order check. Run it alone with
+`make -C tests quality-merge`; it accepts `RANKS` and the executable, timeout,
+and retention options above.
+
 The paired-end edge-case test covers concordant pairs, interchromosomal
 discordant pairs, one or both mates unmapped, and supplementary alignments.
 It checks record preservation and output classification in SAM and BGZF,

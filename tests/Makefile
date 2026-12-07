@@ -10,9 +10,9 @@ REPEATS ?= 2
 TIMEOUT ?= 300
 KEEP ?= 0
 
-.PHONY: test reproducibility stability bgzf-short-header paired-edge-cases single-end
+.PHONY: test reproducibility stability bgzf-short-header paired-edge-cases single-end quality-merge
 
-test: reproducibility stability bgzf-short-header paired-edge-cases single-end
+test: reproducibility stability bgzf-short-header paired-edge-cases single-end quality-merge
 
 reproducibility:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
@@ -39,3 +39,8 @@ single-end:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
 	  RANKS="$(RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
 	  bash "$(ROOT)/tests/single-end.sh"
+
+quality-merge:
+	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
+	  RANKS="$(RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
+	  bash "$(ROOT)/tests/quality-merge.sh"

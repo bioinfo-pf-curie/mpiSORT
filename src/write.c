@@ -1605,7 +1605,6 @@ void writeSam(
                          * We write result in SAM format
                          */
 			time_count = MPI_Wtime();
-			int file_exist = 1; //incase of merge test if the file exist
                         size_t write_offset = 0;
 			size_t samSize = strlen(char_buff_uncompressed);				
 			size_t size_header = strlen(header);
@@ -1645,9 +1644,7 @@ void writeSam(
 					
 				sprintf(path, "%s/%s", output_dir, file_name_sorted);
 
-				//we test if the file exist
-				file_exist = access(path, F_OK);
-				ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE|MPI_MODE_APPEND, finfo, &out);
+				ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE, finfo, &out);
 					                        	
 			}
 
@@ -1682,10 +1679,15 @@ void writeSam(
                                 MPI_File_write(out, header, size_header, MPI_CHAR, MPI_STATUS_IGNORE);
                         }
 
-			//case of merge the file already exist
-                        if (merge && file_exist == 0) write_offset += (file_size - size_header);
-			//case of merge the file don't exist
-			if  (merge && file_exist > 0) write_offset += file_size;
+			/* The gathered offsets already include one header. */
+			if (merge && file_size > 0) {
+				if ((uintmax_t)file_size < size_header) {
+					fprintf(stderr, "Merged SAM file is shorter than its header\n");
+					MPI_Abort(COMM_WORLD, 1);
+					exit(1);
+				}
+				write_offset += (size_t)file_size - size_header;
+			}
 
 			MPI_Barrier(COMM_WORLD);
 			/* we write the SAM */
@@ -2267,7 +2269,6 @@ void writeSam_discordant_and_unmapped(
 
 
 		time_count = MPI_Wtime();
-		int file_exist = 1; //incase of merge test if the file exist
                 size_t write_offset = 0;
                 size_t samSize = strlen(char_buff_uncompressed);
                 size_t size_header = strlen(header);
@@ -2306,9 +2307,7 @@ void writeSam_discordant_and_unmapped(
 					
 			sprintf(path, "%s/%s", output_dir, file_name_sorted);
 
-			//we test if the file exist
-			file_exist = access(path, F_OK);
-			ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE|MPI_MODE_APPEND, finfo, &out);
+			ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE, finfo, &out);
 					                        	
 		}
 
@@ -2341,11 +2340,17 @@ void writeSam_discordant_and_unmapped(
 		if (split_rank == 0 && (merge == 1) && (file_size == 0)) 
                          MPI_File_write(out, header, size_header, MPI_CHAR, MPI_STATUS_IGNORE);
 
-		//case of merge the file already exist
-                if (merge && file_exist == 0) write_offset += (file_size - size_header);
-		//case of merge the file don't exist
-		if  (merge && file_exist > 0) write_offset += file_size;
+		/* The gathered offsets already include one header. */
+		if (merge && file_size > 0) {
+			if ((uintmax_t)file_size < size_header) {
+				fprintf(stderr, "Merged SAM file is shorter than its header\n");
+				MPI_Abort(split_comm, 1);
+				exit(1);
+			}
+			write_offset += (size_t)file_size - size_header;
+		}
 
+		MPI_Barrier(split_comm);
 
 		/* we write the SAM */
                 if (samSize < tmp_size_buffer){
@@ -4453,7 +4458,6 @@ void writeSam_any_dim(
 	if (write_format == 2){
 		//write format is SAM
 		time_count = MPI_Wtime();
-		int file_exist = 1;
 		size_t write_offset = 0;
                 size_t samSize = strlen(char_buff_uncompressed);
                 size_t size_header = strlen(header);
@@ -4485,8 +4489,7 @@ void writeSam_any_dim(
                 else{
 	                path = (char*)malloc((strlen(output_dir) + strlen(file_name_sorted) + 40) * sizeof(char));
 		        sprintf(path, "%s/%s", output_dir, file_name_sorted);
-			file_exist = access(path, F_OK);
-                        ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE|MPI_MODE_APPEND, finfo, &out);
+                        ierr = MPI_File_open(MPI_COMM_SELF, path, MPI_MODE_WRONLY|MPI_MODE_CREATE, finfo, &out);
                 }
                 if (ierr) {
  	               fprintf(stderr, "Rank %d failed to open %s.\nAborting.\n\n", rank, path);
@@ -4521,9 +4524,15 @@ void writeSam_any_dim(
                 	MPI_File_write(out, header, size_header, MPI_CHAR, MPI_STATUS_IGNORE);
                 }
 
-                //case of merge the file already exist
-                if (merge && file_exist == 0) write_offset += (file_size - size_header);
-		if (merge && file_exist > 0) write_offset += file_size;
+                /* The gathered offsets already include one header. */
+		if (merge && file_size > 0) {
+			if ((uintmax_t)file_size < size_header) {
+				fprintf(stderr, "Merged SAM file is shorter than its header\n");
+				MPI_Abort(COMM_WORLD, 1);
+				exit(1);
+			}
+			write_offset += (size_t)file_size - size_header;
+		}
 
                 MPI_Barrier(COMM_WORLD);
 
