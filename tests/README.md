@@ -30,3 +30,19 @@ per-run timeout in seconds. Set `CHECK_SAMTOOLS=0` to skip the samtools
 comparison. Use `KEEP=1` to retain logs and outputs on success; they are always
 retained on failure. The test requires Bash, GNU `timeout`, `awk`, `sort`,
 `cmp`, `gzip`, samtools, and an MPI launcher accepting `-n`.
+
+The default test also checks coordinate-sort stability on 12,000 synthetic
+single-end records. It verifies that records with the same chromosome,
+position, and strand retain their input order at each rank count. This does
+not test name-sort stability. Run this check alone with:
+
+```sh
+make -C tests stability
+```
+
+By default, the stability check uses the `RANKS` values plus 16 ranks; the
+reproducibility check's default remains 1, 2, 4, and 8. Set
+`STABILITY_RANKS` to choose exactly which ranks the stability check uses, for
+example `make -C tests stability STABILITY_RANKS=16`. The stability check also
+accepts `MPISORT`, `MPIRUN`, `MPI_ARGS`, `TIMEOUT`, and `KEEP` as described
+above.
