@@ -54,3 +54,9 @@ including unmapped reads, with and without `-u`. It verifies successful
 decompression and record preservation. Run it alone with
 `make -C tests bgzf-short-header`; it accepts `RANKS` and the executable,
 timeout, and retention options above.
+
+The paired-end edge-case test covers concordant pairs, interchromosomal
+discordant pairs, one or both mates unmapped, and supplementary alignments.
+It checks record preservation and output classification in SAM and BGZF,
+with and without `-u`. Run it alone with `make -C tests paired-edge-cases`;
+it accepts `RANKS` and the executable, timeout, and retention options above.
