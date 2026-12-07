@@ -3046,7 +3046,7 @@ void writeSam_any_dim(
 
 		// each job create a vector with with the length
 		// of the offset vector for each job in [0, dimension[
-		for (j = 0; j < dimensions ; j++){
+		for (int j = 0; j < dimensions ; j++){
 			// we add pbs_num_offsets_to_recieve_left
 			// because we want the vector to have the same size
 			pbs_local_num_read_per_job_phase1[j] = pbs_num_offsets_to_recieve_phase1 + pbs_num_offsets_to_recieve_left_phase1;
@@ -3059,10 +3059,10 @@ void writeSam_any_dim(
 
 			pbs_start_num_offset_per_jobs_phase1[0] = 0;
 
-			for (k = 1; k < (dimensions +1); k++){
-				pbs_start_num_offset_per_jobs_phase1[k] = pbs_local_num_read_per_job_phase1[k-1];
+			for (int k = 0; k < dimensions; k++){
+				pbs_start_num_offset_per_jobs_phase1[k+1] = pbs_local_num_read_per_job_phase1[k];
 			}
-			for (k = 1; k < dimensions; k++){
+			for (int k = 1; k < dimensions; k++){
 				size_t tmp 	= pbs_start_num_offset_per_jobs_phase1[k - 1];
 				size_t tmp2 = pbs_start_num_offset_per_jobs_phase1[k];
 				// we remove the left over reads
@@ -3099,7 +3099,7 @@ void writeSam_any_dim(
 					ind++;
 				}
 
-				for(j = 0; j < dimensions; j++){
+				for(int j = 0; j < dimensions; j++){
 					if (j != master_job_phase_1){
 						MPI_Send(
 								&all_offset_dest_file_phase1[pbs_start_num_offset_per_jobs_phase1[j]],
@@ -3177,10 +3177,10 @@ void writeSam_any_dim(
 
 				pbs_start_num_offset_per_jobs_phase1[0] = 0;
 
-				for (k = 1; k < (dimensions +1); k++){
-					pbs_start_num_offset_per_jobs_phase1[k] = pbs_local_num_read_per_job_phase1[k-1];
+				for (int k = 0; k < dimensions; k++){
+					pbs_start_num_offset_per_jobs_phase1[k+1] = pbs_local_num_read_per_job_phase1[k];
 				}
-				for (k = 1; k < dimensions; k++){
+				for (int k = 1; k < dimensions; k++){
 					size_t tmp = pbs_start_num_offset_per_jobs_phase1[k - 1];
 					size_t tmp2 = pbs_start_num_offset_per_jobs_phase1[k];
 					// we remove the left over reads
@@ -3242,7 +3242,7 @@ void writeSam_any_dim(
 				//now we change the rank
 				// we initialize all_offset_rank_to_send constains
 				// the rank of the sorted read
-				for(j = 0; j < total_num_proc; j++){
+				for(int j = 0; j < total_num_proc; j++){
 
 					for (k = 0; k < num_reads_per_jobs_phase1[j]; k++){
 						all_rank_phase1_to_send[start_num_reads_per_jobs_phase1[j] + k] = j;
@@ -3297,7 +3297,7 @@ void writeSam_any_dim(
 				ind++;
 			}
 
-			for(j = 0; j < total_num_proc; j++){
+			for(int j = 0; j < total_num_proc; j++){
 
 				if (j != master_job_phase_1){
 
@@ -3582,7 +3582,7 @@ void writeSam_any_dim(
 
 	// each job create a vector with with the length
 	// of the offset vector for each job in [0, dimension[
-	for (j = 0; j < dimensions ; j++){
+	for (int j = 0; j < dimensions ; j++){
 		// we add pbs_num_offsets_to_recieve_left
 		// because we want the vector to have the same size
 		pbs_local_num_read_per_job_phase2[j] = pbs_num_offsets_to_recieve + pbs_num_offsets_to_recieve_left;
@@ -3597,10 +3597,10 @@ void writeSam_any_dim(
 
 		pbs_start_num_offset_per_jobs_phase2[0] = 0;
 
-		for (k = 1; k < (dimensions +1); k++){
-			pbs_start_num_offset_per_jobs_phase2[k] = pbs_local_num_read_per_job_phase2[k-1];
+		for (int k = 0; k < dimensions; k++){
+			pbs_start_num_offset_per_jobs_phase2[k+1] = pbs_local_num_read_per_job_phase2[k];
 		}
-		for (k = 1; k < dimensions; k++){
+		for (int k = 1; k < dimensions; k++){
 			size_t tmp = pbs_start_num_offset_per_jobs_phase2[k - 1];
 			size_t tmp2 = pbs_start_num_offset_per_jobs_phase2[k];
 			// we remove the left over reads
@@ -3637,7 +3637,7 @@ void writeSam_any_dim(
 				ind++;
 			}
 
-			for(j = 0; j < dimensions; j++){
+			for(int j = 0; j < dimensions; j++){
 				if (j != master_job_phase_2){
 					MPI_Send(
 							&all_offset_source_file_phase2[pbs_start_num_offset_per_jobs_phase2[j]],
@@ -3712,10 +3712,10 @@ void writeSam_any_dim(
 
 			pbs_start_num_offset_per_jobs_phase2[0] = 0;
 
-			for (k = 1; k < (dimensions +1); k++){
-				pbs_start_num_offset_per_jobs_phase2[k] = pbs_local_num_read_per_job_phase2[k-1];
+			for (int k = 0; k < dimensions; k++){
+				pbs_start_num_offset_per_jobs_phase2[k+1] = pbs_local_num_read_per_job_phase2[k];
 			}
-			for (k = 1; k < dimensions; k++){
+			for (int k = 1; k < dimensions; k++){
 				size_t tmp = pbs_start_num_offset_per_jobs_phase2[k - 1];
 				size_t tmp2 = pbs_start_num_offset_per_jobs_phase2[k];
 				// we remove the left over reads
@@ -3784,7 +3784,7 @@ void writeSam_any_dim(
 			}
 
 			size_t total = 0;
-			for(j = 0; j < total_num_proc; j++){
+			for(int j = 0; j < total_num_proc; j++){
 				total += num_reads_per_jobs[j];
 			}
 			assert(total == total_num_read_phase2);
