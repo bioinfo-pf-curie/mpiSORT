@@ -630,7 +630,7 @@ void writeSam(
 
 		//variables for MPI writes and read
 		MPI_File out;
-		char* path;
+		char* path = NULL;
 		double time_count;
 		//The data in which what we read will be kept during Bruck
 		//char **data2 = malloc( total_num_proc * sizeof(char*));
@@ -1634,7 +1634,12 @@ void writeSam(
                         struct stat buffer;
                         int         status_f;
                         status_f = stat(path, &buffer);
-			if (status_f == 0 ) file_size = buffer.st_size;
+			if (status_f != 0) {
+				perror(path);
+				MPI_Abort(COMM_WORLD, 1);
+				exit(1);
+			}
+			file_size = buffer.st_size;
  
 			MPI_Barrier(COMM_WORLD);
 
@@ -1737,7 +1742,12 @@ void writeSam(
                         struct stat buffer;
                         int         status_f;
                         status_f = stat(path, &buffer);
-                        if (status_f == 0 ) file_size = buffer.st_size;
+                        if (status_f != 0) {
+                                perror(path);
+                                MPI_Abort(COMM_WORLD, 1);
+                                exit(1);
+                        }
+                        file_size = buffer.st_size;
 
                         MPI_Barrier(COMM_WORLD);
 
@@ -2295,7 +2305,12 @@ void writeSam_discordant_and_unmapped(
                 struct stat buffer;
                 int         status_f;
                 status_f = stat(path, &buffer);
-		if (status_f == 0 ) file_size = buffer.st_size;
+		if (status_f != 0) {
+			perror(path);
+			MPI_Abort(split_comm, 1);
+			exit(1);
+		}
+		file_size = buffer.st_size;
 
 		MPI_Barrier(split_comm);
 		
@@ -2397,7 +2412,12 @@ void writeSam_discordant_and_unmapped(
                 struct stat buffer;
                 int         status_f;
                 status_f = stat(path, &buffer);
-                if (status_f == 0 ) file_size = buffer.st_size;
+                if (status_f != 0) {
+                        perror(path);
+                        MPI_Abort(split_comm, 1);
+                        exit(1);
+                }
+                file_size = buffer.st_size;
 
                 MPI_Barrier(COMM_WORLD);
 
@@ -4471,7 +4491,12 @@ void writeSam_any_dim(
                 struct stat buffer;
                 int         status_f;
                 status_f = stat(path, &buffer);
-                if (status_f == 0 ) file_size = buffer.st_size;
+                if (status_f != 0) {
+                        perror(path);
+                        MPI_Abort(COMM_WORLD, 1);
+                        exit(1);
+                }
+                file_size = buffer.st_size;
 
                 MPI_Barrier(COMM_WORLD);
 
@@ -4576,7 +4601,12 @@ void writeSam_any_dim(
                 struct stat buffer;
                 int         status_f;
                 status_f = stat(path, &buffer);
-                if (status_f == 0 ) file_size = buffer.st_size;
+                if (status_f != 0) {
+                        perror(path);
+                        MPI_Abort(COMM_WORLD, 1);
+                        exit(1);
+                }
+                file_size = buffer.st_size;
 
 		MPI_Barrier(COMM_WORLD);
 

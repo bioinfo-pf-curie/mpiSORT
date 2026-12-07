@@ -129,6 +129,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
 		int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads , CHTbl *ref_htbl){
 
 		(void)chrNames;
+		const int sort_by_name = (parse_mode == MODE_NAME);
 
 		char *p = localData;
                 char *q;
@@ -173,7 +174,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                         lineSize = p - q;
  			//get the name
                         READ_TOKEN(name, q, '\t');
-			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
+			if (sort_by_name) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         //get the flag
                         READ_TOKEN(flag, q, '\t');
 
@@ -189,7 +190,7 @@ int parser_single(char *localData, size_t size2compute, int rank, size_t start_o
                         }
 
 			//GO TO COORD
-                        if (parse_mode != MODE_NAME) {
+                        if (!sort_by_name) {
                                 READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
 				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
@@ -247,6 +248,7 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 
 		(void)chrNames;
 		(void)print;
+		const int sort_by_name = (parse_mode == MODE_NAME);
 
 
 		char *p = localData;
@@ -279,14 +281,14 @@ int parser_paired_uniq(char *localData, size_t size2compute, int rank, size_t st
 
 			//we pass the name 
 			READ_TOKEN(name, q, '\t');
-			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
+			if (sort_by_name) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
 			//pass the flag
 			READ_TOKEN(flag, q, '\t');
 			//pass the chr
 			SKIP_TOKEN(q, '\t');
 			chr = 0;                        
 			
-			if (parse_mode != MODE_NAME) {
+			if (!sort_by_name) {
                 		READ_TOKEN(coord_txt, q, '\t');
                                 coord = strtoull(coord_txt, &q, 10);
 				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
@@ -347,6 +349,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 		int nbchrom, size_t **preadNumberByChr, char ** chrNames, Read ***preads, CHTbl *ref_htbl){
 
 		(void)chrNames;
+		const int sort_by_name = (parse_mode == MODE_NAME);
 
 		char *p = localData;
                 char *q;
@@ -383,7 +386,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 			lineSize = p - q;
 			//get the name
 			READ_TOKEN(name, q, '\t');
-			if (parse_mode == MODE_NAME) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
+			if (sort_by_name) { q1 = name; q2 = q; coord = hash_name(q1, q2, 16);}
                         
 			//get the flag
 			READ_TOKEN(flag, q, '\t');
@@ -400,7 +403,7 @@ int parser_paired(char *localData, size_t size2compute, int rank, size_t start_o
 			
 			//GO TO COORD
 			//coord_txt = _read_token_tab(q);
-			if (parse_mode != MODE_NAME) {
+			if (!sort_by_name) {
 				READ_TOKEN(coord_txt, q, '\t');
 				coord = strtoull(coord_txt, &q, 10);
 				coord = coordinate_sort_key(coord, strtoul(flag, NULL, 10));
