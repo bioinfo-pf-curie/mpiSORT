@@ -30,6 +30,7 @@
 #endif
 
 #include <malloc.h>
+#include <limits.h>
 #include "compat.h"
 #include "write.h"
 #include "bgzf2.h"
@@ -38,6 +39,28 @@
 #include "parallelBitonicSort2.h"
 #include "mergeSort.h"
 #include "libgen.h"
+
+/* BGZF framing can make compressed headers larger than their input. */
+static void append_compressed_header(uint8_t **header, int *size,
+                                     const void *block, int block_length,
+                                     MPI_Comm comm)
+{
+	if (block_length <= 0 || *size > INT_MAX - block_length) {
+		fprintf(stderr, "Invalid or oversized compressed BGZF header\n");
+		MPI_Abort(comm, 1);
+		exit(1);
+	}
+	size_t new_size = (size_t)*size + (size_t)block_length;
+	uint8_t *new_header = realloc(*header, new_size);
+	if (new_header == NULL) {
+		fprintf(stderr, "Unable to allocate compressed BGZF header\n");
+		MPI_Abort(comm, 1);
+		exit(1);
+	}
+	*header = new_header;
+	memcpy(*header + *size, block, (size_t)block_length);
+	*size += block_length;
+}
 
 #ifdef HAVE_HTSLIB
 #include "sam.h"
@@ -1903,7 +1926,6 @@ void writeSam(
 				input = (void *)header;
 				block_length = fp_header->uncompressed_block_size;
 				bytes_written = 0;
-				compressed_header =  malloc(strlen(header) * sizeof(uint8_t));
 
 				//fprintf(stderr, "rank %d :::: start loop compression \n", rank);
 
@@ -1925,8 +1947,8 @@ void writeSam(
 
 						// count = fwrite(fp->compressed_block, 1, block_length, fp->file);
 						// we replace the fwrite with a memcopy
-						memcpy(compressed_header + compressed_size_header, fp_header->compressed_block, block_length);
-						compressed_size_header +=block_length;
+						append_compressed_header(&compressed_header, &compressed_size_header,
+						                         fp_header->compressed_block, block_length, COMM_WORLD);
 						fp_header->block_address += block_length;
 					}
 					//}
@@ -1938,7 +1960,7 @@ void writeSam(
 			free(char_buff_uncompressed);
 
 			//dispatch header size                               
-			MPI_Bcast( &compressed_size_header, 1, MPI_LONG_LONG_INT, master_job_phase_2, COMM_WORLD);
+			MPI_Bcast( &compressed_size_header, 1, MPI_INT, master_job_phase_2, COMM_WORLD);
 			
 			size_t compSize = compressed_size;
 		
@@ -2157,9 +2179,7 @@ void writeSam_discordant_and_unmapped(
 	size_t *offset_in_data = malloc(local_readNum*sizeof(size_t));
 	assert(offset_in_data != 0);
 
-	uint8_t *compressed_header = malloc(1024*sizeof(uint8_t));
-	assert(compressed_header != 0);
-	compressed_header[0] = 0;
+	uint8_t *compressed_header = NULL;
 
 	//COMM_WORLD will become our new communicator
 	COMM_WORLD = split_comm;
@@ -2509,7 +2529,7 @@ void writeSam_discordant_and_unmapped(
 		BGZF2 *fp_header;
 		fp_header = calloc(1, sizeof(BGZF2));
 		//uint8_t *compressed_header = NULL;
-		size_t compressed_size_header = 0;
+		int compressed_size_header = 0;
 
 		if (split_rank == 0) {
 
@@ -2539,8 +2559,6 @@ void writeSam_discordant_and_unmapped(
 			input = (void *)header;
 			block_length = fp_header->uncompressed_block_size;
 			bytes_written = 0;
-			compressed_header =  realloc(compressed_header, (strlen(char_buff_uncompressed) + 1) * sizeof(uint8_t));
-			compressed_header[strlen(char_buff_uncompressed)] = 0;
 
 			while (bytes_written < length) {
 
@@ -2559,8 +2577,8 @@ void writeSam_discordant_and_unmapped(
 					//if (block_length < 0) break;
 					// count = fwrite(fp->compressed_block, 1, block_length, fp->file);
 					// we replace the fwrite with a memcopy
-					memcpy(compressed_header + compressed_size_header, fp_header->compressed_block, block_length);
-					compressed_size_header +=block_length;
+					append_compressed_header(&compressed_header, &compressed_size_header,
+					                         fp_header->compressed_block, block_length, COMM_WORLD);
 					fp_header->block_address += block_length;
 				}
 				//}
@@ -2570,7 +2588,7 @@ void writeSam_discordant_and_unmapped(
         	kh_destroy(cache, fp->cache);
 
 		//dispatch header size                               
-		MPI_Bcast( &compressed_size_header, 1, MPI_LONG_LONG_INT, 0, COMM_WORLD);
+		MPI_Bcast( &compressed_size_header, 1, MPI_INT, 0, COMM_WORLD);
 
 		MPI_Barrier(split_comm);
 		size_t write_offset = 0;
@@ -4720,8 +4738,6 @@ void writeSam_any_dim(
 			input = (void *)header;
 			block_length = fp_header->uncompressed_block_size;
 			bytes_written = 0;
-			compressed_header =  malloc((strlen(header)+1) * sizeof(uint8_t));
-			compressed_header[strlen(header)] = 0;
 			
 			while (bytes_written < length) {
 				int copy_length = bgzf_min(block_length - fp_header->block_offset, length - bytes_written);
@@ -4741,8 +4757,8 @@ void writeSam_any_dim(
 
 					// count = fwrite(fp->compressed_block, 1, block_length, fp->file);
 					// we replace the fwrite with a memcopy
-					memcpy(compressed_header + compressed_size_header, fp_header->compressed_block, block_length);
-					compressed_size_header +=block_length;
+					append_compressed_header(&compressed_header, &compressed_size_header,
+					                         fp_header->compressed_block, block_length, COMM_WORLD);
 					fp_header->block_address += block_length;
 				}
 				//}
@@ -4758,7 +4774,7 @@ void writeSam_any_dim(
 		 * We write results of compression
 		 */
 		//dispatch header size                               
-		MPI_Bcast( &compressed_size_header, 1, MPI_LONG_LONG_INT, master_job_phase_2, COMM_WORLD);
+		MPI_Bcast( &compressed_size_header, 1, MPI_INT, master_job_phase_2, COMM_WORLD);
 		
 		size_t write_offset = 0;
 

@@ -33,8 +33,10 @@ retained on failure. The test requires Bash, GNU `timeout`, `awk`, `sort`,
 
 The default test also checks coordinate-sort stability on 12,000 synthetic
 single-end records. It verifies that records with the same chromosome,
-position, and strand retain their input order at each rank count. This does
-not test name-sort stability. Run this check alone with:
+position, and strand retain their input order at each rank count. It also
+checks name-sort stability using repeated names and distinct names that share
+a name-derived key, with unique SAM tags identifying the original order.
+Run these checks alone with:
 
 ```sh
 make -C tests stability
@@ -46,3 +48,9 @@ reproducibility check's default remains 1, 2, 4, and 8. Set
 example `make -C tests stability STABILITY_RANKS=16`. The stability check also
 accepts `MPISORT`, `MPIRUN`, `MPI_ARGS`, `TIMEOUT`, and `KEEP` as described
 above.
+
+The default test also checks BGZF output with a short header and paired reads,
+including unmapped reads, with and without `-u`. It verifies successful
+decompression and record preservation. Run it alone with
+`make -C tests bgzf-short-header`; it accepts `RANKS` and the executable,
+timeout, and retention options above.

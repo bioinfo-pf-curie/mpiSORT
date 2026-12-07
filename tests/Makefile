@@ -10,9 +10,9 @@ REPEATS ?= 2
 TIMEOUT ?= 300
 KEEP ?= 0
 
-.PHONY: test reproducibility stability
+.PHONY: test reproducibility stability bgzf-short-header
 
-test: reproducibility stability
+test: reproducibility stability bgzf-short-header
 
 reproducibility:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
@@ -24,3 +24,8 @@ stability:
 	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
 	  RANKS="$(STABILITY_RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
 	  bash "$(ROOT)/tests/stability.sh"
+
+bgzf-short-header:
+	@MPISORT="$(MPISORT)" MPIRUN="$(MPIRUN)" MPI_ARGS="$(MPI_ARGS)" \
+	  RANKS="$(RANKS)" TIMEOUT="$(TIMEOUT)" KEEP="$(KEEP)" \
+	  bash "$(ROOT)/tests/bgzf-short-header.sh"

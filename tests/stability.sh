@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check that equal coordinate/strand keys retain their input order.
+# Check that equal coordinate/strand and name-derived keys retain input order.
 set -euo pipefail
 export LC_ALL=C
 
@@ -61,5 +61,42 @@ for rank in "${ranks[@]}"; do
     fi
     printf 'PASS coordinate stability, %s rank(s)\n' "$rank"
 done
+
+# read1/other1 and read2/other2 are distinct names with the same
+# name-derived keys. ZI tags distinguish records with repeated names.
+awk 'BEGIN {
+    print "@HD\tVN:1.6\tSO:unsorted"
+    print "@SQ\tSN:chr1\tLN:1000000"
+    names[0] = "read1"; names[1] = "read2"
+    names[2] = "other1"; names[3] = "other2"
+    for (i = 0; i < 12000; i++) {
+        printf "%s\t0\tchr1\t%d\t60\t10M\t*\t0\t0\tACGTACGTAC\tIIIIIIIIII\tZI:i:%d\n", names[i % 4], 100 + i % 3, i
+    }
+}' > "$work/name-input.sam"
+
+# For these names, the suffix is the name-derived key; the ZI tag is the
+# original input position. Compare full records to also detect data loss.
+awk -F '\t' 'BEGIN { OFS = "\t" } !/^@/ {
+    print substr($1, length($1), 1), substr($12, 6), $0
+}' "$work/name-input.sam" | sort -t $'\t' -k1,1n -k2,2n |
+    cut -f3- > "$work/name-expected"
+
+for rank in "${ranks[@]}"; do
+    out="$work/name-rank-$rank"
+    mkdir "$out"
+    printf 'RUN name stability, %s rank(s)\n' "$rank"
+    if ! timeout "$limit" "$launcher" "${mpi_args[@]}" -n "$rank" \
+        "$binary" "$work/name-input.sam" "$out" -q 0 -n -s > "$work/name-rank-$rank.log" 2>&1; then
+        printf 'FAIL name stability, %s rank(s); see %s\n' "$rank" "$work/name-rank-$rank.log" >&2
+        exit 1
+    fi
+    [[ -f $out/chr1.sam ]] || { printf 'FAIL: missing %s/chr1.sam\n' "$out" >&2; exit 1; }
+    awk '!/^@/' "$out/chr1.sam" > "$work/name-actual"
+    if ! cmp -s "$work/name-expected" "$work/name-actual"; then
+        printf 'FAIL name stability or record preservation, %s rank(s)\n' "$rank" >&2
+        exit 1
+    fi
+    printf 'PASS name stability, %s rank(s)\n' "$rank"
+done
 success=1
-printf 'All coordinate stability checks passed.\n'
+printf 'All coordinate and name stability checks passed.\n'
