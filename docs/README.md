@@ -73,21 +73,27 @@ A SAM file produced by an aligner (such as [BWA](https://github.com/lh3/bwa)) co
 
 ### Output
 
-The output consists of gz files:
-* one per chromosome (e.g. chr11.gz)
-* one for discordant reads (discordant.gz): discordant reads are reads where one pair aligns on a chromosome and the other pair aligns on another chromosome
-* one for unmapped reads (unmapped.gz): unmapped reads are reads without coordinates on any chromosome
-* when `-u` is set the unmapped and discordant file are prefixed with the chromosome's name
+By default, output files use BGZF compression and the `.gz` suffix. With
+`-s`, they use the `.sam` suffix instead. Without `-m`, mapped records are
+written to chromosome files such as `chr11.gz`.
 
-Note that:
+For paired-end input (`-p`) without `-u`:
 
-1. the discordant.sam file produced by `mpiSORT` is different from the `discordant.sam` produced by `mpiBWAByChr` (see [mpiBWA](https://github.com/bioinfo-pf-curie/mpiBWA) documentation).
+* If both mates map to different chromosomes, each record is written to its
+  mapped chromosome's file; a separate discordant file is not produced for
+  these records.
+* If one mate is unmapped, both records are written to the mapped mate's
+  chromosome file.
+* Records for pairs with neither mate mapped are written to `unmapped.gz`
+  (or `unmapped.sam` with `-s`).
 
-2. if you use `mpiSORT` with `-u` option on a chromosome sam file produced by `mpiBWAByChr` (e.g. chr1.sam), `mpiSORT` will produce a file named discordant.sam that will contain the supplementary discordant alignments produced by BWA (i.e the discordant fragments with a flag above 2048). All the primary alignments are sorted. In this case, the `unmapped.sam` will not be produced either by `mpiSORT` as the unmapped reads have already been filtered out by `mpiBWAByChr` in a dedicated file.
+With `-p -u chr`, mpiSORT treats the input as belonging to the specified
+chromosome. Records passing the quality filter, including unmapped and
+supplementary records present in that input, are written to that chromosome's
+file. Do not rely on `-u` to separate discordant or unmapped records.
+Inputs produced by mpiBWAByChr may already have had unmapped reads removed.
 
-3. if you use `mpiSORT` on a sam file produced by `mpiBWA`, the discordant.sam contains all primary and secondary discordant alignments. The unmapped.gz file is generally not empty.
-
-4. we don't index the BAM output yet use Samtools to do it.
+mpiSORT does not index BAM output; use samtools to do this.
 
 To index the SAM:
 `tabix -p sam chr11.gz`
@@ -473,6 +479,5 @@ To test reproducibility md5sum the uncompressed sorted sam files.
 
 The next releases mpiSORT will be merged with mpiBWA (and mpiMarkdup also).
 I hope this will make the sorting and markdup almost desappear...we'll see.    
-
 
 
